@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 mod cli;
 mod core;
+mod eggs;
 mod jobs;
 mod skin;
 #[cfg(target_os = "macos")]

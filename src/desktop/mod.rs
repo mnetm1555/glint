@@ -3,7 +3,7 @@ mod draw;
 mod sheets;
 mod system;
 
-use crate::{core::{auth, config::{Account, Config, Instance, Loader}, install, meta::Catalog, mods::{self, Local, Manual}, paths}, jobs::{self, Login, Pack, Results, Shared, Status}, skin::{self, Pose, Skin}};
+use crate::{core::{auth, config::{Account, Config, Instance, Loader}, install, meta::Catalog, mods::{self, Local, Manual}, paths}, jobs::{self, Login, Pack, Results, Shared, Status}, eggs::{self, Eggs}, skin::{self, Pose, Skin, Stand}};
 use draw::*;
 pub use system::{open_with_desktop, trash};
 use system::system_fonts;
@@ -62,6 +62,7 @@ pub struct Glint {
     player: Option<TextureHandle>,
     pose: (i32, i32, i32, i32, usize, usize),
     yaw: f32,
+    eggs: Eggs,
     look: (f32, f32),
     look_at: (f32, f32),
     started: Instant,
@@ -133,7 +134,7 @@ impl Glint {
             login: Login::None, pack: Pack::None, results: Results::Loading, status: Status::Idle,
             form: Default::default(), icons: HashMap::new(), faces: HashMap::new(), picked, stale: true, revision: u64::MAX, dismissed: None,
             skin: Skin::generated("Glint"), skin_of: None, backdrop, frost, player: None, pose: Default::default(),
-            yaw: -0.38, look: (0., 0.), look_at: (0., 0.), started: Instant::now(), minimized: false,
+            yaw: skin::FRONT, eggs: Eggs::default(), look: (0., 0.), look_at: (0., 0.), started: Instant::now(), minimized: false,
         }
     }
 
@@ -283,21 +284,30 @@ impl Glint {
         p.rect_filled(r, radius, Color32::from_rgba_unmultiplied(28, 28, 32, (tint * 255.) as u8));
     }
 
-    fn draw_player(&mut self, ui: &Ui, all: Rect) {
+    fn player_frame(all: Rect) -> Rect {
         let feet = all.height() - 118.;
         let h = (feet - 164.) / (skin::FEET - 0.04);
-        let r = at(all.center().x - h * 0.36, feet - h * skin::FEET, h * 0.72, h);
+        at(all.center().x - h * 0.36, feet - h * skin::FEET, h * 0.72, h)
+    }
+    fn draw_player(&mut self, ui: &Ui, all: Rect) {
+        let usual = Self::player_frame(all);
+        if self.eggs.dizzy() { self.yaw = skin::towards_front(self.yaw); }
+        let look = self.eggs.look(Instant::now());
+        // Flying blocks need the whole window.
+        let r = if look.is_some() { all } else { usual };
         let l = &mut self.look;
         *l = (l.0 + (self.look_at.0 - l.0) * 0.16, l.1 + (self.look_at.1 - l.1) * 0.16);
         let time = self.started.elapsed().as_secs_f32();
-        let pose = Pose { time, yaw: self.yaw, head_yaw: (l.0 - self.yaw * 0.55).clamp(-1., 1.), head_pitch: l.1.clamp(-0.5, 0.5) };
+        let pose = Pose { time, yaw: self.yaw, head_yaw: (l.0 - self.yaw * 0.55).clamp(-1., 1.), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default() };
         let k = |v: f32| (v * 400.) as i32;
-        let scale = ui.ctx().pixels_per_point();
+        // A very large window gets a softer explosion instead of a slow one.
+        let scale = ui.ctx().pixels_per_point().min((4e6 / (r.width() * r.height())).sqrt());
         let (w, h) = ((r.width() * scale) as usize, (r.height() * scale) as usize);
         let rough = (k(pose.yaw), k(pose.head_yaw), k(pose.head_pitch), (time * 15.) as i32, w, h);
-        if self.pose != rough && w > 0 && h > 0 {
+        if (self.pose != rough || look.is_some()) && w > 0 && h > 0 {
             self.pose = rough;
-            let img = ColorImage::from_rgba_premultiplied([w, h], &self.skin.render(w, h, pose));
+            let stand = Stand { x: (usual.center().x - r.left()) * scale, feet: (usual.top() + usual.height() * skin::FEET - r.top()) * scale, height: usual.height() * scale };
+            let img = ColorImage::from_rgba_premultiplied([w, h], &self.skin.render_at(w, h, stand, pose));
             match &mut self.player {
                 Some(t) => t.set(img, TextureOptions::LINEAR),
                 None => self.player = Some(ui.ctx().load_texture("player", img, TextureOptions::LINEAR)),
@@ -326,8 +336,31 @@ impl Glint {
         p.add(shade);
 
         let back = ui.interact(all, egui::Id::unique("backdrop"), Sense::click_and_drag());
-        if back.clicked() { self.show(None); }
-        self.yaw += back.drag_delta().x * 0.012;
+        if back.clicked() {
+            self.show(None);
+            // The canvas around the player is wider than they are.
+            let f = Self::player_frame(all);
+            let body = f.shrink2(vec2(f.width() * 0.18, 0.)).with_max_y(f.top() + f.height() * skin::FEET);
+            if back.interact_pointer_pos().is_some_and(|p| body.contains(p)) { self.eggs.click(Instant::now()); }
+        }
+        let by = back.drag_delta().x * 0.012;
+        self.yaw += by;
+        self.eggs.turn(by, Instant::now());
+        if self.open.is_none() && !ui.input(|i| i.pointer.any_down()) && let Some(p) = ui.ctx().pointer_latest_pos() {
+            self.eggs.shake(p.x / all.width(), Instant::now());
+        }
+        if self.open.is_none() && self.alert.is_none() && ui.ctx().memory(|m| m.focused().is_none()) {
+            // Key positions, so it also works with a Thai or other keyboard layout.
+            let keys: Vec<_> = ui.input(|i| i.events.iter().filter_map(|e| match e {
+                egui::Event::Key { key, physical_key, pressed: true, repeat: false, .. } => Some(physical_key.unwrap_or(*key)),
+                _ => None,
+            }).collect());
+            for k in keys {
+                use egui::Key::*;
+                let key = match k { ArrowUp => Some(eggs::Key::Up), ArrowDown => Some(eggs::Key::Down), ArrowLeft => Some(eggs::Key::Left), ArrowRight => Some(eggs::Key::Right), B => Some(eggs::Key::B), A => Some(eggs::Key::A), _ => None };
+                self.eggs.key(key, Instant::now());
+            }
+        }
         self.look_at = ui.ctx().pointer_latest_pos().map_or((0., 0.), |p| ((p.x / all.width() - 0.5) * 1.5, (p.y / all.height() - 0.38) * 0.9));
 
         let inst = self.instance();

@@ -10,7 +10,7 @@ use objc2_app_kit::*;
 use objc2_core_foundation::CGSize;
 use objc2_foundation::*;
 use objc2_quartz_core::*;
-use crate::skin::{self, Pose, Skin};
+use crate::{eggs::{Eggs, Key}, skin::{self, Pose, Skin, Stand}};
 use std::{cell::{Cell, OnceCell, RefCell}, sync::atomic::Ordering::Relaxed, time::Instant};
 use widgets::*;
 
@@ -47,6 +47,9 @@ pub struct App {
     revision: Cell<u64>,
     yaw: Cell<f32>,
     look: Cell<(f32, f32)>,
+    eggs: Cell<Eggs>,
+    /// Where the player goes. Their view covers the whole window while blocks fly.
+    player_frame: Cell<NSRect>,
     look_at: Cell<(f32, f32)>,
     last_pose: Cell<(i32, i32, i32, i32)>,
     started: Instant,
@@ -63,7 +66,8 @@ define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[name = "GlintRoot"]
-    #[ivars = Cell<bool>]
+    // Where the mouse was during a drag that turns the player.
+    #[ivars = Cell<Option<f64>>]
     struct Root;
     impl Root {
         #[unsafe(method(isFlipped))]
@@ -78,15 +82,29 @@ define_class!(
             self.window().unwrap().makeFirstResponder(None);
             let at = self.convertPoint_fromView(e.locationInWindow(), None);
             let inside = app().open.borrow().as_ref().is_some_and(|o| NSPointInRect(at, o.view.frame()));
-            self.ivars().set(!inside);
+            self.ivars().set((!inside).then_some(at.x));
+            // The canvas around the player is wider than they are.
+            let f = app().player_frame.get();
+            let body = rect(f.origin.x + f.size.width * 0.18, f.origin.y, f.size.width * 0.64, f.size.height * skin::FEET as f64);
+            if !inside && NSPointInRect(at, body) && !reduce_motion() {
+                app().egg(|e| e.click(Instant::now()));
+            }
             if !inside { app().show(None); }
         }
         #[unsafe(method(mouseDragged:))]
-        fn mouse_dragged(&self, e: &NSEvent) { if self.ivars().get() { app().yaw.set(app().yaw.get() + e.deltaX() as f32 * 0.012); } }
+        fn mouse_dragged(&self, e: &NSEvent) {
+            let x = self.convertPoint_fromView(e.locationInWindow(), None).x;
+            let Some(from) = self.ivars().get() else { return };
+            self.ivars().set(Some(x));
+            let by = (x - from) as f32 * 0.012;
+            app().yaw.set(app().yaw.get() + by);
+            if !reduce_motion() { app().egg(|g| g.turn(by, Instant::now())); }
+        }
         #[unsafe(method(mouseMoved:))]
         fn mouse_moved(&self, e: &NSEvent) {
             let p = self.convertPoint_fromView(e.locationInWindow(), None);
             let s = self.bounds().size;
+            if app().open.borrow().is_none() && !reduce_motion() { app().egg(|g| g.shake((p.x / s.width) as f32, Instant::now())); }
             app().look_at.set((((p.x / s.width - 0.5) * 1.5) as f32, ((p.y / s.height - 0.38) * 0.9) as f32));
         }
         #[unsafe(method(mouseExited:))]
@@ -170,7 +188,7 @@ impl App {
         window.setContentMinSize(CGSize::new(860., 580.));
         window.setAppearance(NSAppearance::appearanceNamed(unsafe { NSAppearanceNameDarkAqua }).as_deref());
 
-        let root: Retained<Root> = unsafe { msg_send![super(Root::alloc(mtm()).set_ivars(Cell::new(false))), initWithFrame: frame] };
+        let root: Retained<Root> = unsafe { msg_send![super(Root::alloc(mtm()).set_ivars(Cell::new(None))), initWithFrame: frame] };
         root.setWantsLayer(true);
         let backdrop = NSData::with_bytes(include_bytes!("../../assets/valley.jpg"));
         let shade = CAGradientLayer::new();
@@ -238,10 +256,11 @@ impl App {
             version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), account, account_face: RefCell::new(None),
             toast, toast_dismissed: RefCell::new(None), open: RefCell::new(None),
             rebuild: Cell::new(false), revision: Cell::new(u64::MAX),
-            yaw: Cell::new(-0.38), look: Cell::new((0., 0.)), look_at: Cell::new((0., 0.)),
+            yaw: Cell::new(skin::FRONT), look: Cell::new((0., 0.)), eggs: Default::default(), player_frame: Default::default(), look_at: Cell::new((0., 0.)),
             last_pose: Cell::new((i32::MAX, 0, 0, 0)), started: Instant::now(), hidden_for_game: Cell::new(false),
         }));
         APP.with(|a| a.set(app).ok());
+        Self::listen_for_code();
         app.refresh();
         mark("labels");
         app.tick();
@@ -348,7 +367,7 @@ impl App {
         let feet = b.height - 118.;
         let ph = (feet - 164.) / (skin::FEET as f64 - 0.04);
         let pw = ph * 0.72;
-        self.player.setFrame(rect((b.width - pw) / 2., feet - ph * skin::FEET as f64, pw, ph));
+        self.player_frame.set(rect((b.width - pw) / 2., feet - ph * skin::FEET as f64, pw, ph));
         self.last_pose.set((i32::MAX, 0, 0, 0));
 
         let (vw, pw, gap) = (190., 210., 10.);
@@ -588,22 +607,54 @@ impl App {
         if let Some(old) = self.open.replace(Some(o)) { old.view.removeFromSuperview(); }
     }
 
+    fn egg<T>(&self, f: impl FnOnce(&mut Eggs) -> T) -> T {
+        let mut e = self.eggs.get();
+        let out = f(&mut e);
+        self.eggs.set(e);
+        out
+    }
+    /// Listens for the Konami code while nothing else wants the keyboard.
+    fn listen_for_code() {
+        let block = RcBlock::new(|e: std::ptr::NonNull<NSEvent>| -> *mut NSEvent {
+            let a = app();
+            let event = unsafe { e.as_ref() };
+            let typing = a.window.firstResponder().is_some_and(|r| r.downcast_ref::<NSText>().is_some());
+            let busy = typing || a.open.borrow().is_some() || a.alert.borrow().is_some() || reduce_motion();
+            // Key positions, so it also works with a Thai or other keyboard layout.
+            let key = match event.keyCode() { 126 => Some(Key::Up), 125 => Some(Key::Down), 123 => Some(Key::Left), 124 => Some(Key::Right), 11 => Some(Key::B), 0 => Some(Key::A), _ => None };
+            // Keys of the code go no further, or macOS would beep at each one.
+            if !busy && a.egg(|g| g.key(key, Instant::now())) { std::ptr::null_mut() } else { e.as_ptr() }
+        });
+        // The listener stays for as long as the app runs.
+        std::mem::forget(unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::KeyDown, &block) });
+    }
     fn draw_player(&self) {
         let still = reduce_motion();
         let (mut l, to) = (self.look.get(), if still { (0., 0.) } else { self.look_at.get() });
         l = (l.0 + (to.0 - l.0) * 0.16, l.1 + (to.1 - l.1) * 0.16);
         self.look.set(l);
         let time = if still { 0. } else { self.started.elapsed().as_secs_f32() };
+        if self.eggs.get().dizzy() { self.yaw.set(skin::towards_front(self.yaw.get())); }
         let yaw = self.yaw.get();
-        let pose = Pose { time, yaw, head_yaw: (l.0 - yaw * 0.55).clamp(-1.0, 1.0), head_pitch: l.1.clamp(-0.5, 0.5) };
+        let look = self.egg(|e| e.look(Instant::now()));
+        let pose = Pose { time, yaw, head_yaw: (l.0 - yaw * 0.55).clamp(-1.0, 1.0), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default() };
         let k = |v: f32| (v * 400.) as i32;
         let rough = (k(yaw), k(pose.head_yaw), k(pose.head_pitch), (time * 15.) as i32);
-        if self.last_pose.replace(rough) == rough { return; }
-        let s = self.player.bounds().size;
-        let scale = self.window.backingScaleFactor();
+        let usual = self.player_frame.get();
+        let frame = if look.is_some() { self.root.bounds() } else { usual };
+        if self.last_pose.replace(rough) == rough && look.is_none() && self.player.frame() == frame { return; }
+        let s = frame.size;
+        // A very large window gets a softer explosion instead of a slow one.
+        let scale = self.window.backingScaleFactor().min((4e6 / (s.width * s.height)).sqrt());
         let (w, h) = ((s.width * scale) as usize, (s.height * scale) as usize);
         if w == 0 || h == 0 { return; }
-        let px = self.skin.borrow().render(w, h, pose);
+        let stand = Stand {
+            x: ((usual.origin.x + usual.size.width / 2. - frame.origin.x) * scale) as f32,
+            feet: ((usual.origin.y + usual.size.height * skin::FEET as f64 - frame.origin.y) * scale) as f32,
+            height: (usual.size.height * scale) as f32,
+        };
+        let px = self.skin.borrow().render_at(w, h, stand, pose);
+        self.player.setFrame(frame);
         if let (Some(layer), Some(img)) = (self.player.layer(), image(&px, w, h)) { show(&layer, &img); }
     }
 }

@@ -83,6 +83,7 @@ The official launcher's folder is never read or changed.
 | `src/ui` | The Mac window and panels |
 | `src/desktop` | The Linux and Windows window and panels |
 | `src/skin.rs` | Draws the player |
+| `src/eggs.rs` | Easter eggs |
 | `fedora` | Package recipe, menu entry and app description |
 | `examples/scene.rs` | Renders the backdrop, `assets/valley.jpg` |
 | `examples/icon.rs` | Draws the app icon |

@@ -11,7 +11,7 @@ fn main() {
     let info = r.next_frame(&mut bg).unwrap();
     let (bw, n) = (info.width as usize, 1024usize);
     let (w, h) = (1500usize, 2300usize);
-    let player = skin::Skin::generated("Glint").render(w, h, skin::Pose { yaw: -0.5, head_yaw: 0.12, head_pitch: 0.04, time: 0.0 });
+    let player = skin::Skin::generated("Glint").render(w, h, skin::Pose { yaw: -0.5, head_yaw: 0.12, head_pitch: 0.04, time: 0.0, ..Default::default() });
     let mut out = vec![0u8; n * n * 4];
     // Apple's icon grid: an 824-point rounded square centred on 1024.
     let (half, radius) = (412.0f32, 186.0f32);
