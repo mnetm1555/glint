@@ -33,6 +33,14 @@ There is also the matter of what happens when you spin the player too fast. That
 | Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.5/Glint.exe) | Nothing to install. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway. |
 | Fedora on a 64-bit Intel or AMD computer | [glint-launcher-0.1.5-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.5/glint-launcher-0.1.5-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.5-1.x86_64.rpm` |
 
+On a Mac you can also do it in Terminal. Drag Glint to Applications first, then run:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Glint.app
+```
+
+macOS marks apps that come from the internet, and this removes the mark from Glint only. After that it opens with a normal double-click. You need to do it again when you download a new version.
+
 macOS and Windows complain because Glint isn't signed with a paid developer certificate. Go past the warning only if the file came from this page. To be sure, compare it with `SHA256SUMS.txt` in the same release.
 
 Then press Add account, type a player name, and press Install and Play. You need to own Minecraft. An offline account like this works in single-player and on servers that allow it. Microsoft sign-in is in the code but has never been tried with a real account, and it needs an app ID approved by Mojang; the [guide](docs/guide.md#accounts) explains how to get one.
