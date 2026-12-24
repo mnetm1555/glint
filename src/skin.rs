@@ -18,8 +18,16 @@ pub struct Look {
     /// Seconds into it, and how strongly it shows, 0 to 1.
     pub dizzy: Option<(f32, f32)>,
     pub dance: Option<(f32, f32)>,
+    /// How far they have toppled over, 0 to 1. They turn red, as anything hurt in Minecraft does.
+    pub fallen: Option<f32>,
+    /// Seconds since they turned to smoke, with nothing left of them.
+    pub smoke: Option<f32>,
 }
-impl Default for Look { fn default() -> Self { Self { white: 0., wide: 1., tall: 1., burst: None, dizzy: None, dance: None } } }
+impl Look {
+    /// Nothing is left to draw.
+    pub fn empty(&self) -> bool { self.smoke.is_some_and(|t| t > 1.5) }
+}
+impl Default for Look { fn default() -> Self { Self { white: 0., wide: 1., tall: 1., burst: None, dizzy: None, dance: None, fallen: None, smoke: None } } }
 
 /// Where the player stands in the picture: the middle, the feet, and the height of the usual frame.
 #[derive(Clone, Copy)]
@@ -32,6 +40,8 @@ enum Paint {
     Skin(f32),
     /// Skin in another colour, given as a hue. Sleeves stop at the hands.
     Dyed { hue: f32, sleeve: bool },
+    /// Skin with a red cast.
+    Hurt,
     Flat(V),
 }
 
@@ -149,7 +159,7 @@ impl Skin {
         let look = pose.look;
         let cam = Camera::new(stand);
         // With nobody standing there the shadow goes, over a third of a second.
-        cam.shadow(&mut out, w, h, look.burst.map_or(look.wide.min(1.), |t| (1. - t * 3.).max(0.)));
+        cam.shadow(&mut out, w, h, look.burst.or(look.smoke).map_or(look.wide.min(1.) * (1. - 0.6 * look.fallen.unwrap_or(0.)), |t| (1. - t * 3.).max(0.)));
         let sway = (pose.time * 1.25).sin();
         let breathe = (pose.time * 1.9).sin() * 0.12;
         let aw = if self.slim { 3.0 } else { 4.0 };
@@ -163,9 +173,14 @@ impl Skin {
             ([0, 0], [32, 0], [8., 8., 8.], [0., 4., 0.], [0., 24. + breathe, 0.], 0.0, 0.0),
         ];
         if let Some(t) = look.burst {
-            self.blocks(&cam, &mut out, &mut depth, (w, h), pose.yaw, t, limbs.map(|l| (l.0, l.2, [l.4[0] + l.3[0], l.4[1] + l.3[1], l.4[2] + l.3[2]])));
+            self.blocks(&cam, &mut out, &mut depth, (w, h), pose.yaw, t, &limbs.map(|l| (l.0, l.2, [l.4[0] + l.3[0], l.4[1] + l.3[1], l.4[2] + l.3[2]])));
             return out;
         }
+        if let Some(t) = look.smoke {
+            self.blocks(&cam, &mut out, &mut depth, (w, h), pose.yaw, t, &[]);
+            return out;
+        }
+        let fallen = look.fallen.unwrap_or(0.);
         let (step, sure) = look.dance.unwrap_or_default();
         let beat = step * std::f32::consts::TAU * 1.05;
         let (dazed, dazing) = look.dizzy.unwrap_or_default();
@@ -186,13 +201,15 @@ impl Skin {
                 4 => (swing, tilt + sure * (1.7 - 0.75 * (beat * 2.).sin())),
                 _ => (swing, tilt),
             };
-            let paint = if look.dance.is_some() && (2..5).contains(&i) { Paint::Dyed { hue: step * 0.45, sleeve: i != 2 } } else { Paint::Skin(look.white) };
+            let paint = if look.dance.is_some() && (2..5).contains(&i) { Paint::Dyed { hue: step * 0.45, sleeve: i != 2 } } else if look.fallen.is_some() { Paint::Hurt } else { Paint::Skin(look.white) };
             let place = |p: V, direction: bool| {
                 let mut p = if direction { p } else { [p[0] + off[0], p[1] + off[1], p[2] + off[2]] };
                 p = if head { rot_y(rot_x(p, head_pitch), head_yaw) } else { rot_z(rot_x(p, swing), tilt) };
                 if !direction { p = [p[0] + pivot[0], p[1] + pivot[1], p[2] + pivot[2]]; }
                 if !direction { p[1] += hop; }
-                let p = rot_z(rot_y(p, yaw), lean);
+                let mut p = rot_z(rot_y(p, yaw), lean - fallen * std::f32::consts::FRAC_PI_2);
+                // Falls so that the middle of the body stays in the middle.
+                if !direction { p = [p[0] - 15. * fallen, p[1] + 7. * fallen, p[2]]; }
                 [p[0] * look.wide, p[1] * look.tall, p[2] * look.wide]
             };
             self.draw(&cam, &mut out, &mut depth, (w, h), faces(uv, size, 0.0), false, paint, &place);
@@ -247,7 +264,7 @@ impl Skin {
 
     /// The player as 2-texel blocks, `t` seconds after going off, with some smoke.
     #[allow(clippy::too_many_arguments)]
-    fn blocks(&self, cam: &Camera, out: &mut [u8], depth: &mut [f32], wh: (usize, usize), yaw: f32, t: f32, limbs: [([usize; 2], V, V); 6]) {
+    fn blocks(&self, cam: &Camera, out: &mut [u8], depth: &mut [f32], wh: (usize, usize), yaw: f32, t: f32, limbs: &[([usize; 2], V, V)]) {
         const LIFE: f32 = 1.7;
         let mut n = 0;
         let mut fly = |from: V, half: f32, uv: [f32; 2], texels: f32, paint: Paint, smoke: bool| {
@@ -282,7 +299,7 @@ impl Skin {
             });
             self.draw(cam, out, depth, wh, sides, false, paint, &place);
         };
-        for (uv, size, centre) in limbs {
+        for &(uv, size, centre) in limbs {
             let [sx, sy, sz] = size;
             let (mx, my, mz) = ((sx / 2.).ceil() as i32, (sy / 2.) as i32, (sz / 2.) as i32);
             for (x, y, z) in (0..mx * my * mz).map(|i| ((i % mx) as f32 * 2., (i / mx % my) as f32 * 2., (i / mx / my) as f32 * 2.)) {
@@ -295,7 +312,10 @@ impl Skin {
         }
         for i in 0..46 {
             let a = i as f32 * 2.4;
-            fly([a.cos() * 5., 4. + scatter(900 + i) * 24., a.sin() * 4.], 1.2 + 1.6 * scatter(950 + i), [0., 0.], 1., Paint::Flat([205.; 3]), true);
+            // Without blocks the smoke comes from someone lying down.
+            let high = scatter(900 + i);
+            let from = if limbs.is_empty() { [high * 32. - 16., 3. + 8. * scatter(870 + i), a.sin() * 4.] } else { [a.cos() * 5., 4. + high * 24., a.sin() * 4.] };
+            fly(from, 1.2 + 1.6 * scatter(950 + i), [0., 0.], 1., Paint::Flat([205.; 3]), true);
         }
     }
 
@@ -336,6 +356,7 @@ impl Skin {
                         out[at * 4 + i] = match paint {
                             Paint::Skin(white) => { let v = lit(c[i] as f32); v + (255. - v) * white }
                             Paint::Dyed { sleeve: true, .. } if palm || (tex[1] + b) as usize % 16 >= 14 => lit(c[i] as f32),
+                            Paint::Hurt => lit(c[i] as f32) * 0.55 + [255., 30., 30.][i] * 0.45,
                             Paint::Dyed { hue, .. } => lit(shine * (0.62 + 0.42 * ((hue + i as f32 / 3.) * std::f32::consts::TAU).cos())),
                             Paint::Flat(v) => (v[i] * (0.55 + 0.45 * light[i])).min(255.),
                         } as u8;
@@ -356,7 +377,7 @@ pub fn towards_front(yaw: f32) -> f32 {
     FRONT + off * 0.9
 }
 /// Seconds of dizziness before being sick.
-const SICK: f32 = 2.6;
+pub const SICK: f32 = 2.6;
 pub const FEET: f32 = 0.90;
 struct Camera { cx: f32, cy: f32, feet: f32, focal: f32, pitch: f32 }
 impl Camera {

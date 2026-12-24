@@ -284,6 +284,35 @@ impl Glint {
         p.rect_filled(r, radius, Color32::from_rgba_unmultiplied(28, 28, 32, (tint * 255.) as u8));
     }
 
+    /// Minecraft's death screen, over everything until they respawn.
+    fn death(&mut self, ui: &Ui, all: Rect, shown: f32) {
+        // Keeps clicks off the buttons underneath.
+        ui.interact(all, egui::Id::unique("death cover"), Sense::click_and_drag());
+        let p = ui.painter();
+        let ink = |c: Color32| c.gamma_multiply(shown);
+        p.rect_filled(all, 0, ink(Color32::from_rgba_unmultiplied(92, 5, 5, 158)));
+        let (x, y) = (all.center().x - 220., (all.center().y - 125.).round());
+        let name = self.cfg.account().map_or("Player", |a| &a.name);
+        for (dy, h, s, size, color) in [
+            (0., 72., "You Died!".to_string(), 56., Color32::WHITE),
+            (84., 24., format!("{name} puked too much"), 17., Color32::WHITE),
+            (114., 24., format!("Pukes: {}", eggs::DEADLY), 17., Color32::from_rgb(255, 255, 84)),
+        ] {
+            // A hard shadow down and to the right, like Minecraft's lettering.
+            let d = if size > 40. { 4. } else { 1.5 };
+            text(ui, at(x + d, y + dy + d, 440., h), &s, Weight::Bold.size(size), ink(Color32::from_rgb(36, 30, 12)), Align::Center);
+            text(ui, at(x, y + dy, 440., h), &s, Weight::Bold.size(size), ink(color), Align::Center);
+        }
+        let b = at((x + 60.).round(), y + 170., 320., 44.);
+        let res = press(ui, b, "Respawn");
+        // Light along the top and left, dark along the bottom, as on Minecraft's stone buttons.
+        let grey = |k: u8| ink(Color32::from_gray(if res.hovered() { k.saturating_add(18) } else { k }));
+        p.rect_filled(b, 0, ink(Color32::BLACK));
+        for (r, k) in [(at(b.left() + 2., b.top() + 2., 316., 40.), 173), (at(b.left() + 4., b.top() + 4., 314., 38.), 77), (at(b.left() + 4., b.top() + 4., 312., 34.), 112)] { p.rect_filled(r, 0, grey(k)); }
+        text(ui, b.translate(vec2(1.5, 1.5)), "Respawn", Weight::Bold.size(16.), ink(Color32::from_gray(40)), Align::Center);
+        text(ui, b, "Respawn", Weight::Bold.size(16.), ink(Color32::WHITE), Align::Center);
+        if res.clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape) || i.key_pressed(egui::Key::Enter)) { self.eggs.respawn(Instant::now()); }
+    }
     fn player_frame(all: Rect) -> Rect {
         let feet = all.height() - 118.;
         let h = (feet - 164.) / (skin::FEET - 0.04);
@@ -293,6 +322,7 @@ impl Glint {
         let usual = Self::player_frame(all);
         if self.eggs.dizzy() { self.yaw = skin::towards_front(self.yaw); }
         let look = self.eggs.look(Instant::now());
+        if look.is_some_and(|l| l.empty()) { return; }
         // Flying blocks need the whole window.
         let r = if look.is_some() { all } else { usual };
         let l = &mut self.look;
@@ -440,7 +470,7 @@ impl Glint {
         let x = r.center().x - (w + 26.) / 2.;
         icon(ui, pos2(x + 8., r.center().y), symbol, 16., color);
         text(ui, at(x + 26., r.top(), w + 2., r.height()), &label, font, color, Align::Min);
-        let enter = self.open.is_none() && self.alert.is_none() && ui.ctx().memory(|m| m.focused().is_none())
+        let enter = self.open.is_none() && self.eggs.died(Instant::now()).is_none() && self.alert.is_none() && ui.ctx().memory(|m| m.focused().is_none())
             && ready && ui.input(|i| i.key_pressed(egui::Key::Enter));
         if res.clicked() || enter { self.press_play(); }
     }
@@ -568,6 +598,7 @@ impl eframe::App for Glint {
             if self.menu.take().is_none() { self.show(None); }
         }
         self.overlays(ui, all);
+        if let Some(t) = self.eggs.died(Instant::now()) { self.death(ui, all, (t * 2.).min(1.)); }
     }
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { Glint::save(self); }
 }

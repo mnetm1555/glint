@@ -10,7 +10,7 @@ use objc2_app_kit::*;
 use objc2_core_foundation::CGSize;
 use objc2_foundation::*;
 use objc2_quartz_core::*;
-use crate::{eggs::{Eggs, Key}, skin::{self, Pose, Skin, Stand}};
+use crate::{eggs::{self, Eggs, Key}, skin::{self, Pose, Skin, Stand}};
 use std::{cell::{Cell, OnceCell, RefCell}, sync::atomic::Ordering::Relaxed, time::Instant};
 use widgets::*;
 
@@ -48,6 +48,7 @@ pub struct App {
     yaw: Cell<f32>,
     look: Cell<(f32, f32)>,
     eggs: Cell<Eggs>,
+    death: RefCell<Option<Retained<Flipped>>>,
     /// Where the player goes. Their view covers the whole window while blocks fly.
     player_frame: Cell<NSRect>,
     look_at: Cell<(f32, f32)>,
@@ -110,7 +111,7 @@ define_class!(
         #[unsafe(method(mouseExited:))]
         fn mouse_exited(&self, _: &NSEvent) { app().look_at.set((0.0, 0.0)); }
         #[unsafe(method(cancelOperation:))]
-        fn cancel(&self, _: Option<&objc2::runtime::AnyObject>) { if app().alert.borrow().is_some() { app().close_alert(); } else { app().show(None); } }
+        fn cancel(&self, _: Option<&objc2::runtime::AnyObject>) { if app().eggs.get().died(Instant::now()).is_some() { app().egg(|e| e.respawn(Instant::now())); } else if app().alert.borrow().is_some() { app().close_alert(); } else { app().show(None); } }
     }
 );
 
@@ -256,7 +257,7 @@ impl App {
             version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), account, account_face: RefCell::new(None),
             toast, toast_dismissed: RefCell::new(None), open: RefCell::new(None),
             rebuild: Cell::new(false), revision: Cell::new(u64::MAX),
-            yaw: Cell::new(skin::FRONT), look: Cell::new((0., 0.)), eggs: Default::default(), player_frame: Default::default(), look_at: Cell::new((0., 0.)),
+            yaw: Cell::new(skin::FRONT), look: Cell::new((0., 0.)), eggs: Default::default(), death: RefCell::new(None), player_frame: Default::default(), look_at: Cell::new((0., 0.)),
             last_pose: Cell::new((i32::MAX, 0, 0, 0)), started: Instant::now(), hidden_for_game: Cell::new(false),
         }));
         APP.with(|a| a.set(app).ok());
@@ -306,6 +307,8 @@ impl App {
     }
 
     fn press_play(&self) {
+        // Return presses Play, but on the death screen it means Respawn.
+        if self.eggs.get().died(Instant::now()).is_some() { return self.egg(|e| e.respawn(Instant::now())); }
         let status = self.shared.lock().unwrap().status.clone();
         if matches!(status, Status::Installing) { return jobs::cancel_install(&self.shared); }
         if status.busy() { return; }
@@ -501,6 +504,8 @@ impl App {
         if self.window.occlusionState().contains(NSWindowOcclusionState::Visible) || self.last_pose.get().0 == i32::MAX {
             self.draw_player();
         }
+        let dead = self.eggs.get().died(Instant::now()).is_some();
+        if dead != self.death.borrow().is_some() { if dead { self.show_death(); } else if let Some(v) = self.death.take() { v.removeFromSuperview(); } }
     }
     /// The centred iOS alert, with a cancel button and one other.
     pub fn alert(&self, title: &str, message: &str, verb: &str, action: impl Fn() + 'static) {
@@ -628,6 +633,49 @@ impl App {
         // The listener stays for as long as the app runs.
         std::mem::forget(unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::KeyDown, &block) });
     }
+    /// Minecraft's death screen, over everything until they respawn.
+    fn show_death(&self) {
+        self.show(None);
+        let b = self.root.bounds().size;
+        let v = flipped(rect(0., 0., b.width, b.height));
+        v.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable);
+        fill(&v, &rgba(0.36, 0.02, 0.02, 0.62), 0.);
+        // Keeps clicks off the buttons underneath.
+        press(&v, "You Died!", || {});
+        let c = flipped(rect((b.width - 440.) / 2., (b.height - 250.) / 2., 440., 250.));
+        c.setAutoresizingMask(NSAutoresizingMaskOptions::ViewMinXMargin | NSAutoresizingMaskOptions::ViewMaxXMargin
+            | NSAutoresizingMaskOptions::ViewMinYMargin | NSAutoresizingMaskOptions::ViewMaxYMargin);
+        let white = rgba(1., 1., 1., 1.);
+        let name = self.cfg.borrow().account().map_or("Player".to_string(), |a| a.name.clone());
+        for (y, h, text, size, color) in [
+            (0., 72., "You Died!".to_string(), 56., &white),
+            (84., 24., format!("{name} puked too much"), 17., &white),
+            (114., 24., format!("Pukes: {}", eggs::DEADLY), 17., &rgba(1., 1., 0.33, 1.)),
+        ] {
+            // A hard shadow down and to the right, like Minecraft's lettering.
+            let d = if size > 40. { 4. } else { 1.5 };
+            label(&c, rect(d, y + d, 440., h), &text, &font(size, bold()), &rgba(0.14, 0.12, 0.05, 0.9)).setAlignment(NSTextAlignment::Center);
+            label(&c, rect(0., y, 440., h), &text, &font(size, bold()), color).setAlignment(NSTextAlignment::Center);
+        }
+        let button = flipped(rect(60., 170., 320., 44.));
+        fill(&button, &rgba(0., 0., 0., 1.), 0.);
+        // Light along the top and left, dark along the bottom, as on Minecraft's stone buttons.
+        for (r, k) in [(rect(2., 2., 316., 40.), 0.68), (rect(4., 4., 314., 38.), 0.30), (rect(4., 4., 312., 34.), 0.44)] {
+            let part = flipped(r);
+            fill(&part, &rgba(k, k, k, 1.), 0.);
+            button.addSubview(&part);
+        }
+        for (d, color) in [(1.5, rgba(0.16, 0.16, 0.16, 1.)), (0., white.clone())] {
+            label(&button, rect(d, 10. + d, 320., 22.), "Respawn", &font(16., bold()), &color).setAlignment(NSTextAlignment::Center);
+        }
+        press(&button, "Respawn", || app().egg(|e| e.respawn(Instant::now())));
+        c.addSubview(&button);
+        v.addSubview(&c);
+        v.setAlphaValue(0.);
+        self.root.addSubview(&v);
+        animate(0.5, || v.animator_alpha(1.));
+        *self.death.borrow_mut() = Some(v);
+    }
     fn draw_player(&self) {
         let still = reduce_motion();
         let (mut l, to) = (self.look.get(), if still { (0., 0.) } else { self.look_at.get() });
@@ -637,6 +685,8 @@ impl App {
         if self.eggs.get().dizzy() { self.yaw.set(skin::towards_front(self.yaw.get())); }
         let yaw = self.yaw.get();
         let look = self.egg(|e| e.look(Instant::now()));
+        self.player.setHidden(look.is_some_and(|l| l.empty()));
+        if self.player.isHidden() { return; }
         let pose = Pose { time, yaw, head_yaw: (l.0 - yaw * 0.55).clamp(-1.0, 1.0), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default() };
         let k = |v: f32| (v * 400.) as i32;
         let rough = (k(yaw), k(pose.head_yaw), k(pose.head_pitch), (time * 15.) as i32);
