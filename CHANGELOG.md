@@ -1,6 +1,6 @@
 # Changes
 
-All versions so far were made on 24 December 2026.
+All versions so far were made on 24 December 2026. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 was recovered afterwards and is on the `history` branch.
 
 ## 0.1.5
 - Fast Mod box for new instances, and a Boost FPS switch in Settings. Both add five speed mods.
