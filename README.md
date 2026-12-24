@@ -21,6 +21,40 @@ The idea was a launcher like FastClient with fewer things on the screen, that op
 
 Glint shares no code or artwork with FastClient or Apple. The valley, the icon, the default players and the sounds were made for it.
 
+## Blueprint
+
+**Yes, this was made with Claude in a day.** The idea, the look and the testing came from a person, and [Claude Code](https://claude.com/claude-code) wrote the code.
+
+```mermaid
+flowchart TD
+    you(["You"]) --> mac["Mac window<br>AppKit"]
+    you --> desk["Windows and Fedora window<br>egui"]
+    mac --> skin["The player and easter eggs"]
+    desk --> skin
+    mac --> jobs["Background jobs<br>so the window never freezes"]
+    desk --> jobs
+    jobs --> core["Core<br>instances, accounts, downloads"]
+    core --> mojang[("Mojang<br>Minecraft and Java")]
+    core --> loaders[("Fabric and NeoForge")]
+    core --> modrinth[("Modrinth<br>mods and packs")]
+    core --> game(["Minecraft starts"])
+```
+
+Everything below the windows is shared, so a fix there reaches all three systems at once.
+
+How 24 December 2026 went, in UTC:
+
+| Time | What was done |
+| --- | --- |
+| 13:02 | First line of code |
+| 14:47 | 0.1.0, running on macOS and Fedora, with a Windows build |
+| 15:04 | 0.1.1, clicks and switches fixed |
+| 15:22 | 0.1.2, easter eggs |
+| 15:31 | 0.1.3, death and Respawn |
+| 15:44 | First start on a real Windows PC |
+| 15:56 | 0.1.4, sharper text |
+| 16:08 | 0.1.5, Fast Mod and Boost FPS |
+
 ## Download
 
 Get the newest files from this repository's Releases page. None of them are signed with a paid certificate, so your system may warn you.
