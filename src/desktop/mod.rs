@@ -1,9 +1,10 @@
 //! The Linux and Windows window. It has the same layout and wording as the Mac one, drawn with egui.
 mod draw;
+mod login;
 mod sheets;
 mod system;
 
-use crate::{access, core::{auth, boost, config::{Account, Config, Instance, Loader}, install, meta::Catalog, mods::{self, Local, Manual}, paths}, jobs::{self, Login, Pack, Results, Shared, Status}, eggs::{self, Eggs}, skin::{self, Pose, Skin, Stand}};
+use crate::{access, core::{auth, boost, ely, config::{Account, Config, Instance, Kind, Loader}, install, meta::Catalog, mods::{self, Local, Manual}, paths}, jobs::{self, Login, Pack, Results, Shared, Status}, eggs::{self, Eggs}, skin::{self, Pose, Skin, Stand}};
 use draw::*;
 pub use system::{open_with_desktop, trash};
 use system::system_fonts;
@@ -18,7 +19,7 @@ const INTER: [(Weight, &[u8]); 4] = [
 ];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Panel { Instances, New, Accounts, Settings, Access, Mods }
+pub enum Panel { Instances, New, Accounts, Settings, Access, Mods, Microsoft, Ely }
 
 /// A question in the middle of the window, or something to read.
 pub enum Alert { DeleteInstance(Instance), RemoveAccount(Account), RemoveMod(Local), Notice(String, String),
@@ -50,8 +51,7 @@ pub struct Glint {
     pub catalog: Option<Catalog>,
     pub catalog_error: Option<String>,
     pub login: Login,
-    /// The sign-in code the browser was opened for.
-    code_shown: String,
+    typed: login::Typed,
     pub pack: Pack,
     pub results: Results,
     pub status: Status,
@@ -149,7 +149,7 @@ impl Glint {
             if !extra.is_empty() && tx.send(Picked::Fonts(fonts(extra))).is_ok() { waker.request_repaint(); }
         });
         Self {
-            cfg, shared, open: None, code_shown: String::new(), alert: None, menu: None, seen: Seen::default(), catalog: None, catalog_error: None,
+            cfg, shared, open: None, typed: Default::default(), alert: None, menu: None, seen: Seen::default(), catalog: None, catalog_error: None,
             login: Login::None, pack: Pack::None, results: Results::Loading, status: Status::Idle,
             form: Default::default(), icons: HashMap::new(), faces: HashMap::new(), picked, stale: true, revision: u64::MAX, dismissed: None,
             skin: Skin::generated("Glint"), skin_of: None, backdrop, frost, player: None, pose: Default::default(),
@@ -172,11 +172,13 @@ impl Glint {
     }
     pub fn show(&mut self, p: Option<Panel>) {
         self.menu = None;
+        if matches!(self.open, Some(Panel::Microsoft | Panel::Ely)) { self.login_closed(); }
         self.open = p;
         if p.is_some() { self.settle(); }
         match p {
             Some(Panel::Mods) => { self.form.notice = None; self.search_mods(); }
             Some(Panel::New) => self.form.start(&self.shared),
+            Some(Panel::Microsoft) => self.start_microsoft(),
             _ => {}
         }
     }
@@ -247,6 +249,7 @@ impl Glint {
             self.skin_of = None;
             self.cfg.add(a);
             self.save();
+            if matches!(self.open, Some(Panel::Microsoft | Panel::Ely)) { self.show(None); }
         }
         if let Pack::Done(i) = self.pack.clone() {
             jobs::update(&self.shared, |s| s.pack = Pack::None);
@@ -634,7 +637,7 @@ impl Glint {
             Alert::RemoveAccount(a) => {
                 if let Some(n) = self.cfg.accounts.iter().position(|b| *b == a) {
                     self.cfg.remove(n);
-                    if a.kind == crate::core::config::Kind::Microsoft { auth::sign_out(&a.uuid); }
+                    match a.kind { Kind::Microsoft => auth::sign_out(&a.uuid), Kind::Ely => ely::sign_out(&a.uuid), Kind::Offline => {} }
                 }
             }
             Alert::RemoveMod(m) => self.form.notice = trash(&m.file).err(),
@@ -648,10 +651,6 @@ impl eframe::App for Glint {
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.receive(ctx);
         self.refresh();
-        if let Login::Waiting(c) = &self.login && self.code_shown != c.user_code {
-            sheets::to_browser(ctx, c);
-            self.code_shown = c.user_code.clone();
-        }
         let playing = self.status == Status::Playing && self.cfg.hide_while_playing;
         if playing != self.minimized && (playing || !self.status.busy()) {
             self.minimized = playing;

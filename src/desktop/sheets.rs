@@ -1,6 +1,6 @@
 //! The panels that open over the player: instances, accounts, settings, mods and New Instance.
 use super::{Alert, Glint, Panel, open_with_desktop, draw::*};
-use crate::{access, core::{auth, boost, config::{self, Account, Instance, Kind, Loader}, install, mods::{self, Hit, Manual}}, jobs::{self, Find, Login, ModStatus, Pack, PackFrom, Results, Shared}};
+use crate::{access, core::{boost, config::{self, Account, Instance, Loader}, install, mods::{self, Hit, Manual}}, jobs::{self, Find, ModStatus, Pack, PackFrom, Results, Shared}};
 use eframe::egui::{self, Align, Color32, ColorImage, Rect, Sense, TextureOptions, Ui, pos2, vec2};
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -13,7 +13,6 @@ pub struct Form {
     pub mod_search: String,
     pub notice: Option<String>,
     player: String,
-    id: String,
     player_error: Option<String>,
     new_tab: usize,
     name: String,
@@ -31,7 +30,7 @@ pub struct Form {
 }
 impl Default for Form {
     fn default() -> Self {
-        Self { mod_tab: 0, mod_search: String::new(), notice: None, player: String::new(), id: String::new(), player_error: None, new_tab: 0, name: String::new(),
+        Self { mod_tab: 0, mod_search: String::new(), notice: None, player: String::new(), player_error: None, new_tab: 0, name: String::new(),
             find: String::new(), pack_search: String::new(), kinds: [true, false, false, false], loader: Loader::Fabric, fast: false, picks: boost::ALL, chosen: None, accounts_height: 200. }
     }
 }
@@ -58,11 +57,6 @@ pub fn count(n: u64) -> String {
     }
 }
 fn open_page(url: &str) { if url.starts_with("https://modrinth.com/") { open_with_desktop(url); } }
-/// Copies the sign-in code and opens the page that asks for it.
-pub fn to_browser(ctx: &egui::Context, c: &auth::DeviceCode) {
-    ctx.copy_text(c.user_code.clone());
-    if c.verification_uri.starts_with("https://") { open_with_desktop(&c.verification_uri); }
-}
 fn centred(ui: &Ui, b: Rect, y: f32, s: &str, size: f32, color: Color32) {
     text(ui, at(b.left() + 30., b.top() + y, b.width() - 60., 22.), s, Weight::Medium.size(size), color, Align::Center);
 }
@@ -77,10 +71,11 @@ impl Glint {
             Panel::Instances => at(x, above(rows + 74.), 336., rows + 74.),
             Panel::Settings => at(all.width() - x - 336., above(476.), 336., 476.),
             Panel::Access => at(all.width() - x - 336., above(262.), 336., 262.),
+            Panel::Microsoft | Panel::Ely => { let h = self.login_height(kind); at(((all.width() - 340.) / 2.).round(), above(h), 340., h) }
             Panel::Accounts => at(all.width() - 316., 64., 300., self.form.accounts_height),
             Panel::Mods | Panel::New => at(((all.width() - SHEET.x) / 2.).round(), above(SHEET.y), SHEET.x, SHEET.y),
         };
-        self.frosted(ui, r, 20, if matches!(kind, Panel::Mods | Panel::New) { 0.78 } else { 0.66 });
+        self.frosted(ui, r, 20, if matches!(kind, Panel::Mods | Panel::New | Panel::Microsoft | Panel::Ely) { 0.78 } else { 0.66 });
         // Clicks on the panel itself stay here instead of closing it.
         ui.interact(r, egui::Id::unique("panel"), Sense::click_and_drag());
         match kind {
@@ -88,6 +83,8 @@ impl Glint {
             Panel::Accounts => self.accounts(ui, r),
             Panel::Settings => self.settings(ui, r),
             Panel::Access => self.access(ui, r),
+            Panel::Microsoft => self.microsoft(ui, r),
+            Panel::Ely => self.ely(ui, r),
             Panel::Mods => self.mods(ui, r),
             Panel::New => self.new_instance(ui, r),
         }
@@ -138,60 +135,34 @@ impl Glint {
                 if press(ui, row, &format!("Use {} {}", a.name, a.uuid)).clicked() { self.cfg.active = i; self.changed(); }
                 self.face(ui, at(row.left() + 12., row.top() + 10., 32., 32.), a);
                 text(ui, at(row.left() + 54., row.top() + 8., 145., 19.), &a.name, Weight::Semibold.size(14.), white(1.), Align::Min);
-                text(ui, at(row.left() + 54., row.top() + 27., 145., 16.), if a.kind == Kind::Microsoft { "Microsoft" } else { "Offline" }, Weight::Regular.size(11.5), white(0.62), Align::Min);
+                text(ui, at(row.left() + 54., row.top() + 27., 145., 16.), a.kind.name(), Weight::Regular.size(11.5), white(0.62), Align::Min);
                 if i == self.cfg.active { icon(ui, pos2(row.left() + 218., row.center().y), Icon::Check, 15., AMBER); }
                 if icon_button(ui, pos2(row.right() - 22., row.center().y), Icon::Minus, 17., white(0.6), &format!("Remove {} {}", a.name, a.uuid)).clicked() { self.alert = Some(Alert::RemoveAccount(a.clone())); }
                 if i > 0 { hairline(ui, row.left() + 54., row.top(), row.width() - 54.); }
             }
             y += all.len() as f32 * 52. + 10.;
         }
-        if let Login::Waiting(code) = self.login.clone() {
-            paragraph(ui, at(l + 20., y, w - 40., 34.), "The code is copied. Paste it on the page that opened in your browser, then sign in there.", 13., white(0.85), Align::Min);
-            text(ui, at(l + 12., y + 42., w - 24., 40.), &code.user_code, Weight::Bold.size(29.), white(1.), Align::Center);
-            if chip(ui, at(l + 16., y + 94., w - 32., 36.), "Copy and Open Again", true) { to_browser(ui.ctx(), &code); }
-            if chip(ui, at(l + 16., y + 138., w - 32., 32.), "Cancel", false) { jobs::cancel_sign_in(&self.shared); }
-            y += 170.;
-        } else {
-            let res = field(ui, at(l + 16., y, w - 104., 34.), &mut self.form.player, "Offline player name", false);
-            let enter = res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if chip(ui, at(l + w - 80., y, 64., 34.), "Add", false) || enter {
-                match Account::offline(&self.form.player) {
-                    Ok(a) => {
-                        self.cfg.add(a);
-                        self.form.player.clear();
-                        self.form.player_error = None;
-                        self.changed();
-                        self.show(None);
-                    }
-                    Err(e) => self.form.player_error = Some(e),
+        let res = field(ui, at(l + 16., y, w - 104., 34.), &mut self.form.player, "Offline player name", false);
+        let enter = res.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if chip(ui, at(l + w - 80., y, 64., 34.), "Add", false) || enter {
+            match Account::offline(&self.form.player) {
+                Ok(a) => {
+                    self.cfg.add(a);
+                    self.form.player.clear();
+                    self.form.player_error = None;
+                    self.changed();
+                    self.show(None);
                 }
-            }
-            let (note, color) = match &self.form.player_error { Some(e) => (e.as_str(), AMBER), None => ("Works in single-player and on servers that allow offline accounts.", white(0.62)) };
-            paragraph(ui, at(l + 20., y + 40., w - 40., 34.), note, 11.5, color, Align::Min);
-            y += 84.;
-            hairline(ui, l + 20., y, w - 40.);
-            y += 14.;
-            match auth::client_id(&self.cfg.client_id) {
-                Some(id) => {
-                    let waiting = matches!(self.login, Login::Requesting);
-                    if chip(ui, at(l + 16., y, w - 32., 36.), if waiting { "Contacting Microsoft" } else { "Sign In with Microsoft" }, true) && !waiting { jobs::sign_in(&self.shared, id); }
-                    y += 36.;
-                    if let Login::Failed(e) = &self.login {
-                        y += 14. + paragraph(ui, at(l + 20., y + 8., w - 40., 50.), e, 12., AMBER, Align::Min);
-                        if let Some((name, url)) = auth::help(e) { if chip(ui, at(l + 16., y, w - 32., 34.), name, false) { open_with_desktop(url); } y += 34.; }
-                    }
-                }
-                None => {
-                    paragraph(ui, at(l + 20., y, w - 40., 50.), auth::NEED_ID, 12., white(0.75), Align::Min);
-                    if chip(ui, at(l + 16., y + 56., w - 32., 34.), "Get a Client ID", false) { open_with_desktop(auth::GET_ID); }
-                    if chip(ui, at(l + 16., y + 98., w - 32., 34.), "Ask Mojang to Approve It", false) { open_with_desktop(auth::APPROVE_ID); }
-                    field(ui, at(l + 16., y + 140., w - 32., 34.), &mut self.form.id, "Paste the client ID", false);
-                    // Only a whole ID counts, so the panel doesn't change while someone types.
-                    if auth::looks_like_id(&self.form.id) { self.cfg.client_id = std::mem::take(&mut self.form.id).trim().into(); self.save(); }
-                    y += 174.;
-                }
+                Err(e) => self.form.player_error = Some(e),
             }
         }
+        let (note, color) = match &self.form.player_error { Some(e) => (e.as_str(), AMBER), None => ("Works in single-player and on servers that allow offline accounts.", white(0.62)) };
+        paragraph(ui, at(l + 20., y + 40., w - 40., 34.), note, 11.5, color, Align::Min);
+        y += 84.;
+        hairline(ui, l + 20., y, w - 40.);
+        if chip(ui, at(l + 16., y + 14., w - 32., 36.), "Add Microsoft Account", true) { self.show(Some(Panel::Microsoft)); }
+        if chip(ui, at(l + 16., y + 58., w - 32., 34.), "Add Ely.by Account", false) { self.show(Some(Panel::Ely)); }
+        y += 92.;
         let height = y + 16. - r.top();
         if height != self.form.accounts_height { self.form.accounts_height = height; ui.ctx().request_repaint(); }
     }

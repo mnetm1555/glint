@@ -3,7 +3,10 @@ use md5::{Digest, Md5};
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind { Offline, Microsoft }
+pub enum Kind { Offline, Microsoft, Ely }
+impl Kind {
+    pub fn name(self) -> &'static str { match self { Self::Offline => "Offline", Self::Microsoft => "Microsoft", Self::Ely => "Ely.by" } }
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Account {

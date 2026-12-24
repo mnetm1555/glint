@@ -2,15 +2,15 @@
 
 ![Blueprint: a Mac window and a Windows and Fedora window above one shared core](images/blueprint.svg)
 
-Glint 0.1.7 is 7,194 lines of Rust, tests included. Half of that is shared by all three systems. The two windows draw things and pass on clicks, and the shared half decides what a click does.
+Glint 0.1.8 is 7,692 lines of Rust, tests included. Half of that is shared by all three systems. The two windows draw things and pass on clicks, and the shared half decides what a click does.
 
 | Part | Lines | Job |
 | --- | --: | --- |
-| `src/core` | 2,350 | Versions, downloads, Java, loaders, mods, packs, accounts, starting the game |
-| `src/ui` | 2,140 | The Mac window, in AppKit |
-| `src/desktop` | 1,466 | The Windows and Fedora window, in egui |
+| `src/core` | 2,617 | Versions, downloads, Java, loaders, mods, packs, accounts, starting the game |
+| `src/ui` | 2,249 | The Mac window, in AppKit |
+| `src/desktop` | 1,548 | The Windows and Fedora window, in egui |
 | `src/skin.rs`, `src/eggs.rs` | 790 | Drawing the player, easter eggs |
-| `src/jobs.rs` | 293 | Work in the background |
+| `src/jobs.rs` | 333 | Work in the background |
 | `src/access.rs` | 74 | Less motion, higher contrast |
 | `src/main.rs`, `src/cli.rs` | 81 | Start and command line |
 
@@ -85,7 +85,11 @@ Higher contrast is done in one place per window, where colors are made. Every se
 
 ## Sign-ins
 
-The code for Microsoft sign-in opens Microsoft's own page, so the password never reaches Glint. What comes back would be kept in the macOS keychain, in the Linux desktop's password store, or in a file only the same Windows account can decrypt. "Would", because nobody has tried it with a real account yet.
+Microsoft sign-in offers two ways in at once, and whichever finishes first counts. The button opens Microsoft's page in the browser, and Microsoft then sends the browser to a port on your own computer that only Glint is listening on. A secret made for that one attempt (PKCE) goes with it, so the answer is useless to any other program that might see it. The QR code and the short code use a second method, meant for signing in from another device: Glint asks Microsoft every few seconds whether someone has entered the code.
+
+Ely.by speaks the protocol Mojang used before Microsoft accounts. Glint sends the name and password over an encrypted connection, keeps only the token that comes back, and starts Minecraft with `authlib-injector`, a helper that points the game at Ely.by's servers. Glint knows the SHA-256 of one version of that helper and checks it before every start.
+
+Tokens are kept in the macOS keychain, in the Linux desktop's password store, or in a file only the same Windows account can decrypt. Neither kind of sign-in has been tried with a real account yet.
 
 ## Choices and what they cost
 

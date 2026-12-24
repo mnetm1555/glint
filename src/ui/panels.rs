@@ -1,5 +1,5 @@
 use super::{Panel, app, file_url, skin_for, widgets::*};
-use crate::{access, core::{auth, boost, config::{self, Account, Instance, Kind, Loader}, install}, jobs::{self, Login}};
+use crate::{access, core::{auth, boost, ely, config::{self, Account, Instance, Kind, Loader}, install}, jobs};
 use objc2::rc::Retained;
 use objc2_app_kit::*;
 use objc2_foundation::*;
@@ -14,7 +14,7 @@ pub struct Open {
 fn white(a: f64) -> Retained<NSColor> { rgba(1., 1., 1., a) }
 
 pub fn build(kind: Panel) -> Open {
-    match kind { Panel::Instances => instances(), Panel::Accounts => accounts(), Panel::Settings => settings(), Panel::Access => access_panel(), Panel::Mods => super::mods::build(), Panel::New => super::create::build() }
+    match kind { Panel::Instances => instances(), Panel::Accounts => accounts(), Panel::Settings => settings(), Panel::Access => access_panel(), Panel::Microsoft => super::login::microsoft(), Panel::Ely => super::login::ely(), Panel::Mods => super::mods::build(), Panel::New => super::create::build() }
 }
 
 // ---- Instances
@@ -88,7 +88,6 @@ fn confirm_delete(i: &Instance) {
 fn accounts() -> Open {
     let w = 300.;
     let cfg = app().cfg.borrow().clone();
-    let login = app().shared.lock().unwrap().login.clone();
     let (view, c) = frosted(rect(0., 0., w, 100.), 20.);
     let mut handlers = vec![];
     let mut y = 16.;
@@ -99,7 +98,7 @@ fn accounts() -> Open {
             let row = flipped(rect(0., i as f64 * 52., w - 24., 52.));
             avatar(&row, 12., 10., 32., &skin_for(Some(a)).face());
             label(&row, rect(54., 9., 150., 18.), &a.name, &font(14., semibold()), &white(1.));
-            label(&row, rect(54., 28., 150., 15.), if a.kind == Kind::Microsoft { "Microsoft" } else { "Offline" }, &font(11.5, regular()), &white(0.62));
+            label(&row, rect(54., 28., 150., 15.), a.kind.name(), &font(11.5, regular()), &white(0.62));
             if i == cfg.active { icon(&row, rect(206., 14., 24., 24.), "checkmark", 14., &amber()); }
             press(&row, &format!("Use {}", a.name), move || { app().cfg.borrow_mut().active = i; app().changed(); });
             let x = flipped(rect(236., 8., 36., 36.));
@@ -113,54 +112,20 @@ fn accounts() -> Open {
         y += cfg.accounts.len() as f64 * 52. + 10.;
     }
 
-    if let Login::Waiting(code) = &login {
-        paragraph(&c, rect(20., y, w - 40., 34.), "The code is copied. Paste it on the page that opened in your browser, then sign in there.", 13., &white(0.85));
-        let l = label(&c, rect(12., y + 42., w - 24., 40.), &code.user_code, &rounded(30., bold()), &white(1.));
-        l.setAlignment(NSTextAlignment::Center);
-        l.setSelectable(true);
-        let (text, url) = (code.user_code.clone(), code.verification_uri.clone());
-        chip(&c, rect(16., y + 94., w - 32., 36.), "Copy and Open Again", true, move || to_browser(&text, &url));
-        chip(&c, rect(16., y + 138., w - 32., 32.), "Cancel", false, || jobs::cancel_sign_in(&app().shared));
-        y += 170.;
-    } else {
-        let field = field(&c, rect(16., y, w - 32. - 72., 34.), "Offline player name", false);
-        let note = paragraph(&c, rect(20., y + 38., w - 40., 34.), "Works in single-player and on servers that allow offline accounts.", 11.5, &white(0.62));
-        let add = { let f = field.clone(); move || match Account::offline(&f.stringValue().to_string()) {
-            Ok(a) => { app().cfg.borrow_mut().add(a); app().changed(); app().show(None); }
-            Err(e) => { set_text(&note, &e); note.setTextColor(Some(&amber())); }
-        }};
-        let again = add.clone();
-        handlers.push(on_change(&field, move |f| if !f.stringValue().is_empty() { again() }));
-        chip(&c, rect(w - 16. - 64., y, 64., 34.), "Add", false, add);
-        y += 84.;
-        hairline(&c, 20., y, w - 40.);
-        y += 14.;
-        match auth::client_id(&cfg.client_id) {
-            Some(id) => {
-                let waiting = matches!(login, Login::Requesting);
-                chip(&c, rect(16., y, w - 32., 36.), if waiting { "Contacting Microsoft" } else { "Sign In with Microsoft" }, true, move || if !waiting { jobs::sign_in(&app().shared, id.clone()) });
-                y += 36.;
-                if let Login::Failed(e) = &login {
-                    paragraph(&c, rect(20., y + 8., w - 40., 50.), e, 12., &amber());
-                    y += 58.;
-                    if let Some((name, url)) = auth::help(e) { chip(&c, rect(16., y, w - 32., 34.), name, false, move || open_url(url)); y += 34.; }
-                }
-            }
-            None => {
-                paragraph(&c, rect(20., y, w - 40., 50.), auth::NEED_ID, 12., &white(0.75));
-                chip(&c, rect(16., y + 56., w - 32., 34.), "Get a Client ID", false, || open_url(auth::GET_ID));
-                chip(&c, rect(16., y + 98., w - 32., 34.), "Ask Mojang to Approve It", false, || open_url(auth::APPROVE_ID));
-                let id = super::widgets::field(&c, rect(16., y + 140., w - 32., 34.), "Paste the client ID", false);
-                let f = id.clone();
-                // Only a whole ID counts, so the panel doesn't change while someone types.
-                id.on_type(move || {
-                    let s = f.stringValue().to_string();
-                    if auth::looks_like_id(&s) { app().cfg.borrow_mut().client_id = s.trim().into(); app().save(); app().redraw(); }
-                });
-                y += 174.;
-            }
-        }
-    }
+    let field = field(&c, rect(16., y, w - 32. - 72., 34.), "Offline player name", false);
+    let note = paragraph(&c, rect(20., y + 38., w - 40., 34.), "Works in single-player and on servers that allow offline accounts.", 11.5, &white(0.62));
+    let add = { let f = field.clone(); move || match Account::offline(&f.stringValue().to_string()) {
+        Ok(a) => { app().cfg.borrow_mut().add(a); app().changed(); app().show(None); }
+        Err(e) => { set_text(&note, &e); note.setTextColor(Some(&amber())); }
+    }};
+    let again = add.clone();
+    handlers.push(on_change(&field, move |f| if !f.stringValue().is_empty() { again() }));
+    chip(&c, rect(w - 16. - 64., y, 64., 34.), "Add", false, add);
+    y += 84.;
+    hairline(&c, 20., y, w - 40.);
+    chip(&c, rect(16., y + 14., w - 32., 36.), "Add Microsoft Account", true, || app().show(Some(Panel::Microsoft)));
+    chip(&c, rect(16., y + 58., w - 32., 34.), "Add Ely.by Account", false, || app().show(Some(Panel::Ely)));
+    y += 92.;
     view.setFrame(rect(0., 0., w, y + 16.));
     Open { kind: Panel::Accounts, view, _handlers: handlers }
 }
@@ -171,7 +136,7 @@ fn confirm_remove(a: &Account) {
         let i = app().cfg.borrow().accounts.iter().position(|b| *b == gone);
         if let Some(i) = i {
             app().cfg.borrow_mut().remove(i);
-            if gone.kind == Kind::Microsoft { auth::sign_out(&gone.uuid); }
+            match gone.kind { Kind::Microsoft => auth::sign_out(&gone.uuid), Kind::Ely => ely::sign_out(&gone.uuid), Kind::Offline => {} }
             app().changed();
         }
     });
@@ -304,9 +269,7 @@ pub fn open_url(url: &str) {
 }
 /// Copies the sign-in code and opens the page that asks for it.
 pub fn to_browser(code: &str, url: &str) {
-    let board = NSPasteboard::generalPasteboard();
-    board.clearContents();
-    board.setString_forType(&NSString::from_str(code), unsafe { NSPasteboardTypeString });
+    copy(code);
     open_url(url);
 }
 

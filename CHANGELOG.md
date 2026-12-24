@@ -1,8 +1,16 @@
 # Changes
 
-0.1.7 is the first release. Everything before it was a pre-release.
+0.1.7 was the first release. Everything before it was a pre-release.
 
-0.1.0 to 0.1.5 were made on 24 December 2026, 0.1.6 and 0.1.7 the night after. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 wasn't saved at the time. It was recovered afterwards from the record of the edits and is on the `history` branch.
+0.1.0 to 0.1.5 were made on 24 December 2026, 0.1.6 to 0.1.8 the night after. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 wasn't saved at the time. It was recovered afterwards from the record of the edits and is on the `history` branch.
+
+## 0.1.8 "The Login"
+
+- A new window for Microsoft accounts: sign in through the browser with one button, scan a QR code with your phone, or copy the short code.
+- Ely.by accounts, with two-factor sign-in and Ely.by skins.
+- The accounts panel is shorter, and each kind of account opens in its own window.
+- The Mac download is called `Glint-macOS-ARM64.zip`.
+- Neither sign-in has been tried with a real account yet.
 
 ## 0.1.7 "Signpost"
 

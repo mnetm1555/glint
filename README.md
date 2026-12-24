@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/glint.png" width="96" alt=""></p>
 <h1 align="center">Glint</h1>
 <p align="center">A small Minecraft: Java Edition launcher for macOS, Windows and Fedora.</p>
-<p align="center"><a href="#install"><b>Install 0.1.7</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="#install"><b>Install 0.1.8</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 ![Glint's main screen](docs/images/home.jpg)
 
@@ -55,9 +55,9 @@ Boost FPS only manages files it added. If you already run your own Sodium build,
 
 | System | Download | First start |
 | --- | --- | --- |
-| macOS 14 or later, Apple silicon | [Glint-macOS-ARM64.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint-macOS-ARM64.zip) | Unzip, drag Glint to Applications, then see below |
-| Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint.exe) | Runs as it is. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway |
-| Fedora, 64-bit Intel or AMD | [glint-launcher-0.1.7-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.7/glint-launcher-0.1.7-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.7-1.x86_64.rpm` |
+| macOS 14 or later, Apple silicon | [Glint-macOS-ARM64.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.8/Glint-macOS-ARM64.zip) | Unzip, drag Glint to Applications, then see below |
+| Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.8/Glint.exe) | Runs as it is. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway |
+| Fedora, 64-bit Intel or AMD | [glint-launcher-0.1.8-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.8/glint-launcher-0.1.8-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.8-1.x86_64.rpm` |
 
 The builds aren't signed with a paid developer certificate, so macOS blocks the first start. Either open System Settings, Privacy & Security and press Open Anyway, or clear the download mark in Terminal:
 
@@ -65,13 +65,21 @@ The builds aren't signed with a paid developer certificate, so macOS blocks the 
 xattr -dr com.apple.quarantine /Applications/Glint.app
 ```
 
-Go past these warnings only for files from this page, and compare them with `SHA256SUMS.txt` in the [same release](https://github.com/mnetm1555/glint/releases/tag/v0.1.7) if you want to be sure.
+Go past these warnings only for files from this page, and compare them with `SHA256SUMS.txt` in the [same release](https://github.com/mnetm1555/glint/releases/tag/v0.1.8) if you want to be sure.
 
 Then press **Add account**, type a player name, and press **Install and Play**. You need to own Minecraft.
 
 ## Accounts
 
-Offline accounts work in single-player and on servers that allow them. Microsoft sign-in is implemented but hasn't been tested with a real account. Mojang only accepts registered apps, so for now you need a client ID of your own; the account panel has a button for each step and the [guide](docs/guide.md#accounts) explains them. Your password is typed on Microsoft's page, and the token goes into the system's own store: the keychain on macOS, GNOME Keyring or KWallet on Linux, DPAPI on Windows.
+**Offline** accounts need only a name. They work in single-player and on servers that allow them.
+
+**Microsoft** accounts sign in through your browser or by scanning a QR code with your phone, and the password stays on Microsoft's page. Mojang only accepts registered apps, so for now you need a client ID of your own; the [guide](docs/guide.md#accounts) walks through it.
+
+**Ely.by** accounts work in single-player and on servers that use Ely.by. Your password goes to Ely.by and isn't saved.
+
+![Adding a Microsoft account and an Ely.by account](docs/images/login.jpg)
+
+Both sign-ins are new and haven't been tested with a real account yet. Tokens go into the system's own store: the keychain on macOS, GNOME Keyring or KWallet on Linux, DPAPI on Windows. Whichever account you use, you need to own Minecraft.
 
 ## Accessibility
 
@@ -97,11 +105,11 @@ cd glint
 ./bundle.sh
 ```
 
-`windows.sh` and `rpm.sh` cross-compile the other two with Zig. `cargo test` runs 35 tests in well under a second. [Building Glint](docs/building.md) has the details, a map of the source, and the command line options for starting an instance without the window.
+`windows.sh` and `rpm.sh` cross-compile the other two with Zig. `cargo test` runs 38 tests in well under a second. [Building Glint](docs/building.md) has the details, a map of the source, and the command line options for starting an instance without the window.
 
 ## Status
 
-Glint is new. 0.1.7 is the current release, everything before it was a pre-release, and this is how far testing has got:
+Glint is new. 0.1.8 is the current release, and this is how far testing has got:
 
 | | Tested | Still open |
 | --- | --- | --- |

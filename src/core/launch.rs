@@ -17,7 +17,7 @@ fn fill(arg: &str, vars: &HashMap<&str, String>) -> String {
     out + rest
 }
 
-pub fn start(r: &Recipe, cfg: &Config, account: &Account, token: Option<&str>, inst: &Instance) -> Result<Child> {
+pub fn start(r: &Recipe, cfg: &Config, account: &Account, token: Option<&str>, agent: Option<&std::path::Path>, inst: &Instance) -> Result<Child> {
     let (game, mods, version) = (inst.dir(), inst.mods(), inst.version.as_str());
     let log = paths::game_log();
     for d in [game.as_path(), mods.as_path(), log.parent().unwrap()] {
@@ -46,7 +46,7 @@ pub fn start(r: &Recipe, cfg: &Config, account: &Account, token: Option<&str>, i
         ("auth_access_token", token),
         ("auth_xuid", String::new()),
         ("clientid", String::new()),
-        ("user_type", if account.kind == Kind::Microsoft { "msa" } else { "legacy" }.into()),
+        ("user_type", match account.kind { Kind::Microsoft => "msa", Kind::Ely => "mojang", Kind::Offline => "legacy" }.into()),
         ("user_properties", "{}".into()),
         ("version_name", version.into()),
         ("version_type", r.kind.clone()),
@@ -64,6 +64,7 @@ pub fn start(r: &Recipe, cfg: &Config, account: &Account, token: Option<&str>, i
 
     let mut cmd = system::command(&r.java);
     cmd.args(["-Xms512M", &format!("-Xmx{}M", cfg.memory_mb)]);
+    if let Some(a) = agent { cmd.arg(format!("-javaagent:{}=ely.by", a.display())); }
     cmd.args(r.jvm_args.iter().map(|a| fill(a, &vars)));
     if inst.loader == Loader::Fabric { cmd.arg(format!("-Dfabric.modsFolder={}", mods.display())); }
     cmd.arg(&r.main_class);

@@ -144,12 +144,16 @@ pub fn segmented(ui: &Ui, r: Rect, names: &[&str], on: usize) -> Option<usize> {
 }
 pub fn field(ui: &mut Ui, r: Rect, value: &mut String, hint: &str, search: bool) -> Response { field_named(ui, hint, r, value, hint, search) }
 /// For a field whose hint changes while it is in use.
-pub fn field_named(ui: &mut Ui, name: &str, r: Rect, value: &mut String, hint: &str, search: bool) -> Response {
+/// A field that shows dots.
+pub fn secret_field(ui: &mut Ui, r: Rect, value: &mut String, hint: &str) -> Response { build_field(ui, hint, r, value, hint, false, true) }
+pub fn field_named(ui: &mut Ui, name: &str, r: Rect, value: &mut String, hint: &str, search: bool) -> Response { build_field(ui, name, r, value, hint, search, false) }
+fn build_field(ui: &mut Ui, name: &str, r: Rect, value: &mut String, hint: &str, search: bool, secret: bool) -> Response {
     ui.painter().rect_filled(r, 10, black(0.26));
     outline(ui, r, 10);
     if search { icon(ui, pos2(r.left() + 18., r.center().y), Icon::Search, 14., white(0.6)); }
     let inner = Rect::from_min_max(pos2(r.left() + if search { 32. } else { 12. }, r.top()), pos2(r.right() - 10., r.bottom()));
     let edit = egui::TextEdit::singleline(value)
+        .password(secret)
         .id(Id::unique(("field", name)))
         .hint_text(egui::RichText::new(hint).color(white(0.55)).font(Weight::Regular.size(14.)))
         .font(Weight::Regular.size(14.)).text_color(Color32::WHITE)

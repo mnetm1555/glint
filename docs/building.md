@@ -65,10 +65,11 @@ Without `--vanilla` the first one uses Fabric. Set `GLINT_HOME` to an empty fold
 
 ## Tests
 
-`cargo test` runs 35 tests on a Mac in well under a second. Three more are skipped: two need a real mod or modpack file on your disk, and one downloads speed mods into two instances at once:
+`cargo test` runs 38 tests on a Mac in well under a second. Four more are skipped: two need a real mod or modpack file on your disk, one downloads speed mods into two instances at once, and one talks to Ely.by:
 
 ```bash
 GLINT_HOME=$(mktemp -d) cargo test two_at_once -- --ignored
+GLINT_HOME=$(mktemp -d) cargo test ely_for_real -- --ignored
 ```
 
 They won't catch a button that ignores the mouse. One did slip through that way, and the [test notes](research.md) tell how.

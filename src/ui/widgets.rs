@@ -285,13 +285,21 @@ define_class!(
 );
 impl Field { pub fn on_type(&self, f: impl Fn() + 'static) { *self.ivars().changed.borrow_mut() = Some(Box::new(f)); } }
 /// A filled, borderless text field, with a magnifying glass when it searches.
-pub fn field(parent: &NSView, frame: CGRect, hint: &str, search: bool) -> Retained<Field> {
+pub fn field(parent: &NSView, frame: CGRect, hint: &str, search: bool) -> Retained<Field> { build_field(parent, frame, hint, search, false) }
+/// A field that shows dots.
+pub fn secret_field(parent: &NSView, frame: CGRect, hint: &str) -> Retained<Field> { build_field(parent, frame, hint, false, true) }
+fn build_field(parent: &NSView, frame: CGRect, hint: &str, search: bool, secret: bool) -> Retained<Field> {
     let v = flipped(frame);
     fill(&v, &rgba(0.46, 0.46, 0.50, 0.30), 10.);
     let left = if search { 30. } else { 10. };
     if search { icon(&v, rect(4., 0., 26., frame.size.height), "magnifyingglass", 13., &rgba(1., 1., 1., 0.6)); }
     let this = Field::alloc(mtm()).set_ivars(FieldIvars { changed: Default::default() });
     let f: Retained<Field> = unsafe { msg_send![super(this), initWithFrame: rect(left, (frame.size.height - 20.) / 2., frame.size.width - left - 8., 20.)] };
+    if secret {
+        f.setCell(Some(&NSSecureTextFieldCell::new(mtm())));
+        f.setEditable(true);
+        f.setSelectable(true);
+    }
     f.setBezeled(false);
     f.setBordered(false);
     f.setDrawsBackground(false);
@@ -304,6 +312,11 @@ pub fn field(parent: &NSView, frame: CGRect, hint: &str, search: bool) -> Retain
     v.addSubview(&f);
     parent.addSubview(&v);
     f
+}
+pub fn copy(text: &str) {
+    let board = NSPasteboard::generalPasteboard();
+    board.clearContents();
+    board.setString_forType(&NSString::from_str(text), unsafe { NSPasteboardTypeString });
 }
 /// A vertical scroller over a hand-built column of rows.
 pub fn scroller(frame: CGRect, doc: &NSView) -> Retained<NSScrollView> {

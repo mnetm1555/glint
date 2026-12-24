@@ -1,4 +1,5 @@
 mod create;
+mod login;
 mod mods;
 mod panels;
 mod widgets;
@@ -15,15 +16,13 @@ use std::{cell::{Cell, OnceCell, RefCell}, rc::Rc, sync::atomic::Ordering::Relax
 use widgets::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Panel { Instances, New, Accounts, Settings, Access, Mods }
+pub enum Panel { Instances, New, Accounts, Settings, Access, Mods, Microsoft, Ely }
 
 /// One window, alive for the whole run. Only ever touched from the main thread.
 struct AlertButton<'a> { text: &'a str, color: Retained<NSColor>, weight: f64, act: Box<dyn Fn()> }
 
 pub struct App {
     java_asked: Cell<bool>,
-    /// The sign-in code the browser was opened for.
-    code_shown: RefCell<String>,
     pub cfg: RefCell<Config>,
     pub shared: Shared,
     window: Retained<NSWindow>,
@@ -260,7 +259,7 @@ impl App {
         let app = Box::leak(Box::new(App {
             cfg: RefCell::new(cfg), shared, window, root, shade, numerals, loader, player,
             skin: RefCell::new(Skin::generated("")), skin_of: RefCell::new(None),
-            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), code_shown: RefCell::default(), heart, account, account_face: RefCell::new(None),
+            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), heart, account, account_face: RefCell::new(None),
             toast, toast_dismissed: RefCell::new(None), open: RefCell::new(None),
             rebuild: Cell::new(false), revision: Cell::new(u64::MAX),
             yaw: Cell::new(skin::FRONT), look: Cell::new((0., 0.)), eggs: Default::default(), death: RefCell::new(None), player_frame: Default::default(), look_at: Cell::new((0., 0.)),
@@ -338,12 +337,14 @@ impl App {
     }
     pub fn show(&self, p: Option<Panel>) {
         if let Some(old) = self.open.take() {
+            if matches!(old.kind, Panel::Microsoft | Panel::Ely) { login::closed(); }
             let v = old.view.clone();
             // Holding `old` until the fade ends also keeps its click handlers valid.
             let old = RefCell::new(Some(old));
             animate_then(0.16, move || v.animator_alpha(0.0), move || if let Some(o) = old.take() { o.view.removeFromSuperview() });
         }
         if let Some(p) = p {
+            if p == Panel::Microsoft && let Some(id) = auth::client_id(&self.cfg.borrow().client_id) { jobs::sign_in(&self.shared, id); }
             let o = panels::build(p);
             self.root.addSubview(&o.view);
             let f = self.panel_frame(p, o.view.frame().size);
@@ -355,13 +356,14 @@ impl App {
             *self.open.borrow_mut() = Some(o);
         }
     }
+    pub fn stop_typing(&self) { self.window.makeFirstResponder(None); }
     fn panel_frame(&self, p: Panel, s: NSSize) -> NSRect {
         let b = self.root.bounds().size;
         let above = b.height - 28. - DOCK - 12. - s.height;
         match p {
             Panel::Instances => rect(self.version.glass.frame().origin.x, above, s.width, s.height),
             Panel::Settings | Panel::Access => { let g = self.gear.glass.frame(); rect(g.origin.x + g.size.width - s.width, above, s.width, s.height) }
-            Panel::Mods | Panel::New => rect((b.width - s.width) / 2., above, s.width, s.height),
+            Panel::Mods | Panel::New | Panel::Microsoft | Panel::Ely => rect((b.width - s.width) / 2., above, s.width, s.height),
             Panel::Accounts => rect(b.width - 16. - s.width, 64., s.width, s.height),
         }
     }
@@ -412,11 +414,11 @@ impl App {
     fn refresh(&self) {
         let mut packed = None;
         let (status, login) = { let s = self.shared.lock().unwrap(); (s.status.clone(), s.login.clone()) };
-        if let Login::Waiting(c) = &login && self.code_shown.replace(c.user_code.clone()) != c.user_code { panels::to_browser(&c.user_code, &c.verification_uri); }
         if let Login::Done(a) = login {
             jobs::cancel_sign_in(&self.shared);
             self.cfg.borrow_mut().add(a);
             self.save();
+            if self.open.borrow().as_ref().is_some_and(|o| matches!(o.kind, Panel::Microsoft | Panel::Ely)) { self.show(None); }
         }
         if let Pack::Done(i) = self.shared.lock().unwrap().pack.clone() { packed = Some(i); }
         if let Some(i) = packed {

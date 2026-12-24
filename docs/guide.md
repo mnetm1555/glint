@@ -74,16 +74,20 @@ The question before a new one has three answers. "Don't ask again (install autom
 
 **Offline** needs only a name. It works in single-player and on servers that allow it, and you still have to own the game.
 
-**Microsoft** is written but has never been tried with a real account. Mojang lets only registered apps sign players in, so you need a client ID of your own:
+**Microsoft** needs a client ID, because Mojang lets only registered apps sign players in. For now that ID has to be your own:
 
 1. In the [Azure portal](https://portal.azure.com), open App registrations and create one for personal Microsoft accounts.
-2. Under Authentication, turn on "Allow public client flows".
+2. Under Authentication, add the platform "Mobile and desktop applications" with the address `http://localhost`, and turn on "Allow public client flows".
 3. Ask Mojang to approve the ID at <https://aka.ms/mce-reviewappid>. Until they do, signing in ends with an error message.
-4. Paste the ID into the accounts panel. The first and third step have a button there too. If you build Glint yourself, `GLINT_CLIENT_ID=your-id ./bundle.sh` puts it in for good.
+4. Press Add Microsoft Account in the accounts panel and paste the ID there. If you build Glint yourself, `GLINT_CLIENT_ID=your-id ./bundle.sh` puts it in for good.
 
-Then press Sign In with Microsoft. Glint copies a short code and opens Microsoft's page in your browser; paste the code there and sign in. If something goes wrong, the panel says what, and usually has a button to the page that helps.
+![Adding a Microsoft account and an Ely.by account](images/login.jpg)
 
-You type your password on Microsoft's page, never in Glint. What Glint gets back is kept in the macOS keychain, in GNOME Keyring or KWallet on Linux, or on Windows in a file that only your Windows account can decrypt.
+From then on, Add Microsoft Account shows two ways to sign in. The button opens your browser, and Glint notices by itself when you're done. Or scan the QR code with your phone, which is handy if you're already signed in there. You type your password on Microsoft's page, never in Glint. Nobody has tried this with a real account yet.
+
+**Ely.by** is a separate account system with its own skins, run by neither Mojang nor Microsoft. Its accounts work in single-player and on servers that use Ely.by, and not on ordinary online servers such as Hypixel. You still need to own Minecraft. Sign in with your Ely.by email or name and password; if the account has two-factor sign-in, Glint asks for the code next. The password goes only to Ely.by and isn't saved. Glint also downloads a small helper, [authlib-injector](https://github.com/yushijinhun/authlib-injector), which lets Minecraft talk to Ely.by. Signing in with a real Ely.by account is untested too.
+
+What Glint keeps from either sign-in is a token, stored in the macOS keychain, in GNOME Keyring or KWallet on Linux, or on Windows in a file that only your Windows account can decrypt.
 
 ## Your files
 

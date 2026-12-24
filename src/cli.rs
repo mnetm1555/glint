@@ -34,7 +34,7 @@ pub fn run(args: &[String]) -> Result<()> {
     };
     println!("ready after {:.3}s", t.elapsed().as_secs_f32());
     if args.iter().any(|a| a == "--install-only") { return Ok(()); }
-    let mut child = launch::start(&recipe, &cfg, &account, None, &inst)?;
+    let mut child = launch::start(&recipe, &cfg, &account, None, None, &inst)?;
     println!("java pid {} after {:.3}s", child.id(), t.elapsed().as_secs_f32());
     let mut shown = false;
     loop {

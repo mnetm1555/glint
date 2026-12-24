@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod boost;
 pub mod config;
+pub mod ely;
 pub mod install;
 pub mod launch;
 pub mod meta;

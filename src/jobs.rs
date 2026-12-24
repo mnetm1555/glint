@@ -1,5 +1,5 @@
 //! Work that must not block the window. The interface polls `Shared` once per frame.
-use crate::core::{Result, auth::{self, DeviceCode}, boost, config::{Account, Config, Instance, Kind}, install, launch, meta::Catalog, mods::{self, Hit, Manual}, packs, net::{CANCELLED, Progress}, paths};
+use crate::core::{Result, auth::{self, DeviceCode}, boost, ely, config::{Account, Config, Instance, Kind}, install, launch, meta::Catalog, mods::{self, Hit, Manual}, packs, net::{CANCELLED, Progress}, paths};
 use std::{collections::HashMap, io::{Read, Seek, SeekFrom}, sync::{Arc, Mutex, atomic::Ordering::Relaxed}, thread, time::Duration};
 
 /// What the heart button says until there is a page to open.
@@ -12,7 +12,11 @@ impl Status {
 }
 
 #[derive(Clone, Default)]
-pub enum Login { #[default] None, Requesting, Waiting(DeviceCode), Failed(String), Done(Account) }
+pub enum Login { #[default] None, Requesting, Waiting(DeviceCode),
+    /// Ely.by wants the code from the person's authenticator app.
+    NeedsCode, Failed(String), Done(Account) }
+
+impl Login { pub fn is_requesting(&self) -> bool { matches!(self, Self::Requesting) } }
 
 #[derive(Clone, PartialEq, Debug)]
 pub enum ModStatus { Working, Done, Manual(Vec<Manual>) }
@@ -49,6 +53,8 @@ pub struct State {
     pub status: Status,
     pub login: Login,
     pub login_attempt: u64,
+    /// The page of the browser sign-in that is already being waited for.
+    login_page: Option<String>,
     pub catalog: Option<Catalog>,
     pub catalog_error: Option<String>,
     pub progress: Arc<Progress>,
@@ -103,9 +109,10 @@ pub fn play(s: &Shared, cfg: Config, account: Account, inst: Instance) {
 fn run(s: &Shared, cfg: &Config, account: &Account, inst: &Instance, p: &Arc<Progress>) -> Result<()> {
     let version = inst.version.as_str();
     let set = |st: Status| update(s, |s| s.status = st);
-    let session = match account.kind {
-        Kind::Microsoft => Some(auth::session(auth::client_id(&cfg.client_id).as_deref(), account)?),
-        Kind::Offline => None,
+    let (token, agent) = match account.kind {
+        Kind::Microsoft => (Some(auth::session(auth::client_id(&cfg.client_id).as_deref(), account)?.access), None),
+        Kind::Ely => { let (t, a) = ely::session(account)?; (Some(t), a) }
+        Kind::Offline => (None, None),
     };
     let recipe = match install::ready(inst) {
         Some(r) => r,
@@ -120,7 +127,7 @@ fn run(s: &Shared, cfg: &Config, account: &Account, inst: &Instance, p: &Arc<Pro
     };
     p.check()?;
     set(Status::Starting);
-    let mut child = launch::start(&recipe, cfg, account, session.as_ref().map(|s| s.access.as_str()), inst)?;
+    let mut child = launch::start(&recipe, cfg, account, token.as_deref(), agent.as_deref(), inst)?;
     let (mut log, mut seen, mut ticks, mut playing) = (String::new(), 0u64, 0, false);
     loop {
         if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
@@ -165,7 +172,7 @@ fn ask_for_java(s: &Shared, version: &str, major: u32, mb: u64, p: &Progress) ->
 
 pub fn sign_in(s: &Shared, client: String) {
     let mut attempt = 0;
-    update(s, |s| { s.login = Login::Requesting; s.login_attempt += 1; attempt = s.login_attempt; });
+    update(s, |s| { s.login = Login::Requesting; s.login_page = None; s.login_attempt += 1; attempt = s.login_attempt; });
     let s = s.clone();
     thread::spawn(move || {
         let stale = || s.lock().unwrap().login_attempt != attempt;
@@ -179,8 +186,41 @@ pub fn sign_in(s: &Shared, client: String) {
         }
     });
 }
+/// Starts the browser sign-in next to the code, and gives the page to open. Whichever ends first counts.
+pub fn browser_sign_in(s: &Shared, client: &str) -> Option<String> {
+    let attempt = {
+        let s = s.lock().unwrap();
+        if s.login_page.is_some() { return s.login_page.clone(); }
+        s.login_attempt
+    };
+    let b = match auth::Browser::new(client) { Ok(b) => b, Err(e) => { update(s, |s| s.login = Login::Failed(e)); return None; } };
+    let page = b.url.clone();
+    update(s, |s| s.login_page = Some(page.clone()));
+    let s = s.clone();
+    thread::spawn(move || {
+        let stale = || s.lock().unwrap().login_attempt != attempt;
+        let result = b.finish(stale);
+        if !stale() {
+            // The code stops counting too, so the person sees one result.
+            update(&s, |s| { s.login_attempt += 1; s.login_page = None; s.login = match result { Ok(a) => Login::Done(a), Err(e) => Login::Failed(e) }; });
+        }
+    });
+    Some(page)
+}
+pub fn waiting_for_browser(s: &Shared) -> bool { s.lock().unwrap().login_page.is_some() }
+pub fn ely_sign_in(s: &Shared, name: String, password: String, code: String) {
+    let mut attempt = 0;
+    update(s, |s| { s.login = Login::Requesting; s.login_attempt += 1; attempt = s.login_attempt; });
+    let s = s.clone();
+    thread::spawn(move || {
+        let result = ely::sign_in(&name, &password, &code);
+        if s.lock().unwrap().login_attempt == attempt {
+            update(&s, |s| s.login = match result { Ok(a) => Login::Done(a), Err(ely::Failed::NeedsCode) => Login::NeedsCode, Err(ely::Failed::Other(e)) => Login::Failed(e) });
+        }
+    });
+}
 pub fn cancel_sign_in(s: &Shared) {
-    update(s, |s| { s.login = Login::None; s.login_attempt += 1; });
+    update(s, |s| { s.login = Login::None; s.login_page = None; s.login_attempt += 1; });
 }
 pub fn cancel_install(s: &Shared) {
     s.lock().unwrap().progress.cancel.store(true, Relaxed);
