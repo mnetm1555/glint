@@ -65,7 +65,7 @@ Without `--vanilla` the first one uses Fabric. Set `GLINT_HOME` to an empty fold
 
 ## Tests
 
-`cargo test` runs 34 tests on a Mac in well under a second. Three more are skipped: two need a real mod or modpack file on your disk, and one downloads speed mods into two instances at once:
+`cargo test` runs 35 tests on a Mac in well under a second. Three more are skipped: two need a real mod or modpack file on your disk, and one downloads speed mods into two instances at once:
 
 ```bash
 GLINT_HOME=$(mktemp -d) cargo test two_at_once -- --ignored

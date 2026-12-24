@@ -1,8 +1,15 @@
 # Changes
 
-Every version so far is a pre-release. None of them has been used long enough to call it stable.
+0.1.7 is the first release. Everything before it was a pre-release.
 
-0.1.0 to 0.1.5 were made on 24 December 2026 and 0.1.6 the night after. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 wasn't saved at the time. It was recovered afterwards from the record of the edits and is on the `history` branch.
+0.1.0 to 0.1.5 were made on 24 December 2026, 0.1.6 and 0.1.7 the night after. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 wasn't saved at the time. It was recovered afterwards from the record of the edits and is on the `history` branch.
+
+## 0.1.7 "Signpost"
+
+- Microsoft sign-in has buttons for each step: get a client ID, ask Mojang to approve it, and paste it right there. It still needs an ID of your own, and nobody has tried it with a real account.
+- After you press Sign In, the code is copied and the browser opens by itself.
+- When signing in fails, there's a button to the page that helps, such as the one for making an Xbox profile.
+- Escape was tried in every panel and menu, also from inside a text field.
 
 ## 0.1.6 "The Big Update"
 

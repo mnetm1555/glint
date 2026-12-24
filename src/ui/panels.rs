@@ -114,19 +114,12 @@ fn accounts() -> Open {
     }
 
     if let Login::Waiting(code) = &login {
-        paragraph(&c, rect(20., y, w - 40., 34.), "Enter this code on the Microsoft page to finish signing in.", 13., &white(0.85));
+        paragraph(&c, rect(20., y, w - 40., 34.), "The code is copied. Paste it on the page that opened in your browser, then sign in there.", 13., &white(0.85));
         let l = label(&c, rect(12., y + 42., w - 24., 40.), &code.user_code, &rounded(30., bold()), &white(1.));
         l.setAlignment(NSTextAlignment::Center);
         l.setSelectable(true);
         let (text, url) = (code.user_code.clone(), code.verification_uri.clone());
-        chip(&c, rect(16., y + 94., w - 32., 36.), "Copy Code and Open Browser", true, move || {
-            let board = NSPasteboard::generalPasteboard();
-            board.clearContents();
-            board.setString_forType(&NSString::from_str(&text), unsafe { NSPasteboardTypeString });
-            if url.starts_with("https://") && let Some(u) = NSURL::URLWithString(&NSString::from_str(&url)) {
-                NSWorkspace::sharedWorkspace().openURL(&u);
-            }
-        });
+        chip(&c, rect(16., y + 94., w - 32., 36.), "Copy and Open Again", true, move || to_browser(&text, &url));
         chip(&c, rect(16., y + 138., w - 32., 32.), "Cancel", false, || jobs::cancel_sign_in(&app().shared));
         y += 170.;
     } else {
@@ -150,12 +143,21 @@ fn accounts() -> Open {
                 if let Login::Failed(e) = &login {
                     paragraph(&c, rect(20., y + 8., w - 40., 50.), e, 12., &amber());
                     y += 58.;
+                    if let Some((name, url)) = auth::help(e) { chip(&c, rect(16., y, w - 32., 34.), name, false, move || open_url(url)); y += 34.; }
                 }
             }
             None => {
-                paragraph(&c, rect(20., y, w - 40., 34.), "Microsoft sign-in needs a client ID. The README explains how to get one.", 12., &white(0.75));
-                chip(&c, rect(16., y + 42., w - 32., 34.), "Add Client ID", false, || app().show(Some(Panel::Settings)));
-                y += 76.;
+                paragraph(&c, rect(20., y, w - 40., 50.), auth::NEED_ID, 12., &white(0.75));
+                chip(&c, rect(16., y + 56., w - 32., 34.), "Get a Client ID", false, || open_url(auth::GET_ID));
+                chip(&c, rect(16., y + 98., w - 32., 34.), "Ask Mojang to Approve It", false, || open_url(auth::APPROVE_ID));
+                let id = super::widgets::field(&c, rect(16., y + 140., w - 32., 34.), "Paste the client ID", false);
+                let f = id.clone();
+                // Only a whole ID counts, so the panel doesn't change while someone types.
+                id.on_type(move || {
+                    let s = f.stringValue().to_string();
+                    if auth::looks_like_id(&s) { app().cfg.borrow_mut().client_id = s.trim().into(); app().save(); app().redraw(); }
+                });
+                y += 174.;
             }
         }
     }
@@ -295,6 +297,17 @@ fn access_panel() -> Open {
     hairline(&rows, 14., 110., w - 38.);
     row(112., "Higher contrast", access::CONTRAST_NOTE, cfg.contrast, access::system_contrast() && !cfg.contrast, |c, v| c.contrast = v);
     Open { kind: Panel::Access, view, _handlers: vec![] }
+}
+
+pub fn open_url(url: &str) {
+    if url.starts_with("https://") && let Some(u) = NSURL::URLWithString(&NSString::from_str(url)) { NSWorkspace::sharedWorkspace().openURL(&u); }
+}
+/// Copies the sign-in code and opens the page that asks for it.
+pub fn to_browser(code: &str, url: &str) {
+    let board = NSPasteboard::generalPasteboard();
+    board.clearContents();
+    board.setString_forType(&NSString::from_str(code), unsafe { NSPasteboardTypeString });
+    open_url(url);
 }
 
 fn open(p: std::path::PathBuf) {

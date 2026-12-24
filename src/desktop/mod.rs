@@ -50,6 +50,8 @@ pub struct Glint {
     pub catalog: Option<Catalog>,
     pub catalog_error: Option<String>,
     pub login: Login,
+    /// The sign-in code the browser was opened for.
+    code_shown: String,
     pub pack: Pack,
     pub results: Results,
     pub status: Status,
@@ -147,7 +149,7 @@ impl Glint {
             if !extra.is_empty() && tx.send(Picked::Fonts(fonts(extra))).is_ok() { waker.request_repaint(); }
         });
         Self {
-            cfg, shared, open: None, alert: None, menu: None, seen: Seen::default(), catalog: None, catalog_error: None,
+            cfg, shared, open: None, code_shown: String::new(), alert: None, menu: None, seen: Seen::default(), catalog: None, catalog_error: None,
             login: Login::None, pack: Pack::None, results: Results::Loading, status: Status::Idle,
             form: Default::default(), icons: HashMap::new(), faces: HashMap::new(), picked, stale: true, revision: u64::MAX, dismissed: None,
             skin: Skin::generated("Glint"), skin_of: None, backdrop, frost, player: None, pose: Default::default(),
@@ -646,6 +648,10 @@ impl eframe::App for Glint {
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.receive(ctx);
         self.refresh();
+        if let Login::Waiting(c) = &self.login && self.code_shown != c.user_code {
+            sheets::to_browser(ctx, c);
+            self.code_shown = c.user_code.clone();
+        }
         let playing = self.status == Status::Playing && self.cfg.hide_while_playing;
         if playing != self.minimized && (playing || !self.status.busy()) {
             self.minimized = playing;

@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/glint.png" width="96" alt=""></p>
 <h1 align="center">Glint</h1>
 <p align="center">A small Minecraft launcher for macOS, Windows and Fedora.<br>One player, one version number, one Play button.</p>
-<p align="center"><a href="#download"><b>Download 0.1.6 (pre-release)</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="https://github.com/mnetm1555/glint/discussions">Ideas</a></p>
+<p align="center"><a href="#download"><b>Download 0.1.7</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="https://github.com/mnetm1555/glint/discussions">Ideas</a></p>
 
 ![Glint's main screen](docs/images/home.jpg)
 
@@ -31,13 +31,13 @@ There is also the matter of what happens when you spin the player too fast. That
 
 ## Download
 
-**Every version so far is a pre-release.** Glint works in our tests, but it's a few hours old and not stable enough to call finished. Expect bugs, keep copies of worlds you care about, and please [report what breaks](https://github.com/mnetm1555/glint/issues). Older versions are on the [Releases page](https://github.com/mnetm1555/glint/releases).
+**0.1.7 is the current release.** Glint is still very new, so expect bugs, keep copies of worlds you care about, and please [report what breaks](https://github.com/mnetm1555/glint/issues). Everything before 0.1.7 was a pre-release; those versions are on the [Releases page](https://github.com/mnetm1555/glint/releases).
 
 | Your computer | File | Opening it the first time |
 | --- | --- | --- |
-| Mac with Apple silicon, macOS 14 or later | [Glint-macOS.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.6/Glint-macOS.zip) | Unzip, drag Glint to Applications and open it. macOS will refuse. Go to System Settings, Privacy & Security, and press Open Anyway. |
-| Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.6/Glint.exe) | Nothing to install. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway. |
-| Fedora on a 64-bit Intel or AMD computer | [glint-launcher-0.1.6-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.6/glint-launcher-0.1.6-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.6-1.x86_64.rpm` |
+| Mac with Apple silicon, macOS 14 or later | [Glint-macOS.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint-macOS.zip) | Unzip, drag Glint to Applications and open it. macOS will refuse. Go to System Settings, Privacy & Security, and press Open Anyway. |
+| Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint.exe) | Nothing to install. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway. |
+| Fedora on a 64-bit Intel or AMD computer | [glint-launcher-0.1.7-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.7/glint-launcher-0.1.7-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.7-1.x86_64.rpm` |
 
 On a Mac you can also do it in Terminal. Drag Glint to Applications first, then run:
 

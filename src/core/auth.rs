@@ -13,6 +13,27 @@ pub fn client_id(setting: &str) -> Option<String> {
     (!id.is_empty()).then(|| id.to_string())
 }
 
+/// Where people make a client ID, and where Mojang approves it.
+pub const GET_ID: &str = "https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade";
+pub const APPROVE_ID: &str = "https://aka.ms/mce-reviewappid";
+pub const NEED_ID: &str = "Microsoft sign-in needs a client ID. Get one from Microsoft, ask Mojang to approve it, then paste it here.";
+
+/// Client IDs are GUIDs: 8, 4, 4, 4 and 12 hexadecimal digits with dashes between them.
+pub fn looks_like_id(s: &str) -> bool {
+    let parts: Vec<&str> = s.trim().split('-').collect();
+    parts.iter().map(|p| p.len()).eq([8, 4, 4, 4, 12]) && parts.iter().all(|p| p.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+/// The page that helps with a failed sign-in, and what to call its button.
+pub fn help(error: &str) -> Option<(&'static str, &'static str)> {
+    let has = |s: &str| error.contains(s);
+    if has("approved this client ID") { Some(("Ask Mojang to Approve It", APPROVE_ID)) }
+    else if has("accept the client ID") { Some(("Open Microsoft's App Page", GET_ID)) }
+    else if has("no Xbox profile") { Some(("Create an Xbox Profile", "https://www.xbox.com/live")) }
+    else if has("child account") { Some(("Open Microsoft Family", "https://account.microsoft.com/family")) }
+    else if has("doesn't own Minecraft") { Some(("Get Minecraft", "https://www.minecraft.net/store/minecraft-java-bedrock-edition-pc")) }
+    else { None }
+}
+
 #[derive(Deserialize, Clone)]
 pub struct DeviceCode {
     pub user_code: String,
@@ -107,7 +128,7 @@ fn minecraft(ms: &Value) -> Attempt<Session> {
         "RelyingParty": "rp://api.minecraftservices.com/", "TokenType": "JWT" }))?;
     if status != 200 {
         return Err(Failure::Refused(match xsts["XErr"].as_u64() {
-            Some(2148916233) => "This Microsoft account has no Xbox profile. Create one at xbox.com first.",
+            Some(2148916233) => "This Microsoft account has no Xbox profile yet",
             Some(2148916235) => "Xbox Live isn't available in this account's region",
             Some(2148916238) => "This is a child account. An adult has to add it to a Microsoft family first.",
             _ => "Xbox Live refused the sign-in",
@@ -117,7 +138,7 @@ fn minecraft(ms: &Value) -> Attempt<Session> {
     let (status, mc) = post("https://api.minecraftservices.com/authentication/login_with_xbox", json!({
         "identityToken": format!("XBL3.0 x={hash};{}", text(&xsts, "Token")?) }))?;
     if status == 403 {
-        return Err(Failure::Refused("Mojang hasn't approved this client ID yet. Apply at aka.ms/mce-reviewappid.".into()));
+        return Err(Failure::Refused("Mojang hasn't approved this client ID yet".into()));
     }
     Ok(Session {
         access: text(&mc, "access_token")?,
@@ -173,5 +194,22 @@ pub fn session(client: Option<&str>, account: &Account) -> Result<Session> {
         // No internet: single-player still works with the old token.
         Err(Failure::Network(_)) => Ok(old),
         Err(Failure::Refused(e)) => Err(e),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn knows_a_client_id_and_where_to_get_help() {
+        assert!(looks_like_id(" 01234567-89ab-cdef-0123-456789ABCDEF "));
+        assert!(!looks_like_id("") && !looks_like_id("01234567-89ab-cdef-0123-456789abcde") && !looks_like_id("0123456g-89ab-cdef-0123-456789abcdef"));
+        // Every sentence `help` looks for must really be one of the errors in this file.
+        let source = include_str!("auth.rs");
+        for e in ["Mojang hasn't approved this client ID yet", "Microsoft didn't accept the client ID", "This Microsoft account has no Xbox profile yet", "This is a child account.", "This account doesn't own Minecraft: Java Edition"] {
+            assert!(help(e).is_some_and(|h| h.1.starts_with("https://")), "{e}");
+            assert!(source.matches(e).count() >= 2, "{e}");
+        }
+        assert!(help("Sign-in was declined").is_none());
     }
 }

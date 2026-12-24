@@ -22,6 +22,8 @@ struct AlertButton<'a> { text: &'a str, color: Retained<NSColor>, weight: f64, a
 
 pub struct App {
     java_asked: Cell<bool>,
+    /// The sign-in code the browser was opened for.
+    code_shown: RefCell<String>,
     pub cfg: RefCell<Config>,
     pub shared: Shared,
     window: Retained<NSWindow>,
@@ -258,7 +260,7 @@ impl App {
         let app = Box::leak(Box::new(App {
             cfg: RefCell::new(cfg), shared, window, root, shade, numerals, loader, player,
             skin: RefCell::new(Skin::generated("")), skin_of: RefCell::new(None),
-            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), heart, account, account_face: RefCell::new(None),
+            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), code_shown: RefCell::default(), heart, account, account_face: RefCell::new(None),
             toast, toast_dismissed: RefCell::new(None), open: RefCell::new(None),
             rebuild: Cell::new(false), revision: Cell::new(u64::MAX),
             yaw: Cell::new(skin::FRONT), look: Cell::new((0., 0.)), eggs: Default::default(), death: RefCell::new(None), player_frame: Default::default(), look_at: Cell::new((0., 0.)),
@@ -410,6 +412,7 @@ impl App {
     fn refresh(&self) {
         let mut packed = None;
         let (status, login) = { let s = self.shared.lock().unwrap(); (s.status.clone(), s.login.clone()) };
+        if let Login::Waiting(c) = &login && self.code_shown.replace(c.user_code.clone()) != c.user_code { panels::to_browser(&c.user_code, &c.verification_uri); }
         if let Login::Done(a) = login {
             jobs::cancel_sign_in(&self.shared);
             self.cfg.borrow_mut().add(a);

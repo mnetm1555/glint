@@ -2,13 +2,13 @@
 
 ![Blueprint: a Mac window and a Windows and Fedora window above one shared core](images/blueprint.svg)
 
-Glint 0.1.6 is 7,124 lines of Rust, tests included. Half of that is shared by all three systems. The two windows draw things and pass on clicks, and the shared half decides what a click does.
+Glint 0.1.7 is 7,194 lines of Rust, tests included. Half of that is shared by all three systems. The two windows draw things and pass on clicks, and the shared half decides what a click does.
 
 | Part | Lines | Job |
 | --- | --: | --- |
-| `src/core` | 2,312 | Versions, downloads, Java, loaders, mods, packs, accounts, starting the game |
-| `src/ui` | 2,124 | The Mac window, in AppKit |
-| `src/desktop` | 1,450 | The Windows and Fedora window, in egui |
+| `src/core` | 2,350 | Versions, downloads, Java, loaders, mods, packs, accounts, starting the game |
+| `src/ui` | 2,140 | The Mac window, in AppKit |
+| `src/desktop` | 1,466 | The Windows and Fedora window, in egui |
 | `src/skin.rs`, `src/eggs.rs` | 790 | Drawing the player, easter eggs |
 | `src/jobs.rs` | 293 | Work in the background |
 | `src/access.rs` | 74 | Less motion, higher contrast |

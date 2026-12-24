@@ -79,9 +79,11 @@ The question before a new one has three answers. "Don't ask again (install autom
 1. In the [Azure portal](https://portal.azure.com), open App registrations and create one for personal Microsoft accounts.
 2. Under Authentication, turn on "Allow public client flows".
 3. Ask Mojang to approve the ID at <https://aka.ms/mce-reviewappid>. Until they do, signing in ends with an error message.
-4. Paste the ID into Settings. If you build Glint yourself, `GLINT_CLIENT_ID=your-id ./bundle.sh` puts it in for good.
+4. Paste the ID into the accounts panel. The first and third step have a button there too. If you build Glint yourself, `GLINT_CLIENT_ID=your-id ./bundle.sh` puts it in for good.
 
-You type your password on Microsoft's page in the browser. What Glint gets back is kept in the macOS keychain, in GNOME Keyring or KWallet on Linux, or on Windows in a file that only your Windows account can decrypt.
+Then press Sign In with Microsoft. Glint copies a short code and opens Microsoft's page in your browser; paste the code there and sign in. If something goes wrong, the panel says what, and usually has a button to the page that helps.
+
+You type your password on Microsoft's page, never in Glint. What Glint gets back is kept in the macOS keychain, in GNOME Keyring or KWallet on Linux, or on Windows in a file that only your Windows account can decrypt.
 
 ## Your files
 
