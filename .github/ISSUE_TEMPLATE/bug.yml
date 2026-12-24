@@ -37,5 +37,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: If Minecraft crashed, paste the end of game.log. The README says where Glint keeps its files. It can contain your player name and folder names, so read it first.
+      description: If Minecraft crashed, paste the end of game.log. The guide says where Glint keeps its files, under Your files. It can contain your player name and folder names, so read it first.
       render: text

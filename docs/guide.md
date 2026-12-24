@@ -106,7 +106,7 @@ Glint never reads or changes the official launcher's folder. Worlds you made the
 | Minecraft closes right after starting | A message appears above the buttons. Click it to open the log. If you added a mod last, turn that one off first. |
 | Something is damaged or missing | "Repair and update this instance" in Settings, then Play. Every file is checked, and your worlds aren't touched. |
 | Glint stays minimized after the game, on Fedora | Wayland doesn't let a program bring back its own window. Click Glint in the dock. |
-| macOS won't open Glint, or says it's damaged | Check that the file came from the [download list](../README.md#download). Then press Open Anyway in System Settings, Privacy & Security, or run `xattr -dr com.apple.quarantine /Applications/Glint.app` in Terminal. |
+| macOS won't open Glint, or says it's damaged | Check that the file came from the [download list](../README.md#install). Then press Open Anyway in System Settings, Privacy & Security, or run `xattr -dr com.apple.quarantine /Applications/Glint.app` in Terminal. |
 | Old Minecraft on a Mac | Versions before 1.19 need Rosetta, because Mojang only made them for Intel. They're untested. |
 | NeoForge on the newest Minecraft | There may only be a beta. Glint takes it when there's no stable build, and Repair switches to the stable one later. |
 

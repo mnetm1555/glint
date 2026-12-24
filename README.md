@@ -1,99 +1,131 @@
 <p align="center"><img src="assets/glint.png" width="96" alt=""></p>
 <h1 align="center">Glint</h1>
-<p align="center">A small Minecraft launcher for macOS, Windows and Fedora.<br>One player, one version number, one Play button.</p>
-<p align="center"><a href="#download"><b>Download 0.1.7</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="https://github.com/mnetm1555/glint/discussions">Ideas</a></p>
+<p align="center">A small Minecraft: Java Edition launcher for macOS, Windows and Fedora.</p>
+<p align="center"><a href="#install"><b>Install 0.1.7</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 ![Glint's main screen](docs/images/home.jpg)
 
-This started with a request for a launcher "like fast client but make it more minimalist", in the style of iOS 16 to 18. FastClient's sidebar, friends list, servers, store and news are all gone. What's left fits on one screen: your player in front of a valley, the Minecraft version behind them like the clock on an iPhone's lock screen, and four buttons along the bottom.
+Glint does what you open a launcher for: pick a version, sort out the mods, press Play. Your player stands in front of the version number, four buttons sit along the bottom, and there is no news feed, store or friends list in between.
 
-On an M1 Mac with 8 GB of memory, Glint opens in 0.25 to 0.4 seconds once it has been opened before. Installing Minecraft 26.4.1 with Fabric, 743 MB in all, took 40 seconds. Getting from Play to the title screen takes 9 to 10 seconds after that, and nearly all of it is Minecraft's own loading.
+It's written in Rust, with no Electron or web view underneath. The Mac download is 2.9 MB.
 
-## Playing with it
+## Features
 
-You make an **instance** for each way you like to play. One might be plain 26.4.1 for a world with friends, another a NeoForge pack you're only trying out. They have separate worlds, mods and options, and deleting one puts its folder in the Trash, so a change of mind isn't fatal.
+- **Instances.** Each has its own version, loader, worlds, mods and options, so a broken modpack can't touch your main world. Deleting one moves it to the Trash or Recycle Bin.
+- **Fabric and NeoForge.** Installed for you, on every version they support. NeoForge starts at Minecraft 1.20.2.
+- **Modrinth.** Search mods and modpacks from the launcher. Results are already filtered to your version and loader, and required mods such as Fabric API come along.
+- **`.mrpack` import.** Open a pack someone sent you, or one you exported yourself.
+- **Java.** Minecraft 1.21.1 and 26.4.1 need different versions of Java. Glint gets the right one from Mojang, asks first, and leaves any Java you already have alone.
+- **Speed mods.** One box adds Sodium, Lithium and three more, and you choose which.
+- **Accessibility.** Less flashing and motion, higher contrast, and names on buttons and switches for screen readers.
+- **Offline start.** Once an instance is installed, an offline account can start it without a connection.
 
-The puzzle button searches Modrinth, but only for mods that fit the instance you have selected. Press Get on Mod Menu and Fabric API comes with it, because Mod Menu needs it. Now and then a file can't be downloaded; Glint then shows the link to its page, and an Add File button for when you've fetched it yourself. Modpacks come from the same place, or from a `.mrpack` file you already have.
+There are also a few things it doesn't mention anywhere in the app. Try clicking your player, or [read the spoilers](docs/easter-eggs.md).
 
-If your FPS is low, tick **Fast Mod** when you make an instance, or turn on **Boost FPS** in Settings for one you already play. Both offer Sodium, Lithium, FerriteCore, Entity Culling and ImmediatelyFast, and you can untick the ones you don't want. Settings asks before it downloads anything, and switching it off again leaves the mods you added yourself alone. How many frames this gains hasn't been measured yet.
+## Performance
 
-![The Fast Mod box in New Instance, and the question Boost FPS asks first](docs/images/fast-mod.jpg)
+Measured on an M1 Mac with 8 GB of memory:
 
-Minecraft 1.21.1 needs a different Java from 26.4.1. Glint tells you which one it wants and how big it is, gets it from Mojang if you agree, and keeps it in its own folder, apart from any other Java you have.
+| | |
+| --- | --- |
+| Opening Glint | 0.25 to 0.4 s, slower the first time |
+| Installing 26.4.1 with Fabric (743 MB) | 40 s |
+| Play to title screen, Fabric 26.4.1 | 9 to 10 s |
+| Play to title screen, NeoForge 26.4.1 | 13 s |
 
-Settings has an **Accessibility** page. One switch turns off flashing and movement in Glint, hides Minecraft's lightning flashes and stops its screen from warping. The other gives you brighter text on solid panels. Both follow your system's own settings as well. The [guide](docs/guide.md#accessibility) has the details, including what Glint can't switch off for you.
+Installs are quick because up to 32 files download at once, biggest first, and each is checked against Mojang's SHA-1 before it's used. After you press Play, almost all of the time is Minecraft loading itself. Glint shaves a little off by building the class archive that Mojang's Java ships without; that took one start from 9.7 to 9.3 seconds.
 
-![The Accessibility page, and the list of speed mods in higher contrast](docs/images/accessibility.jpg)
+### Speed mods
 
-There is also the matter of what happens when you spin the player too fast. That has [its own page](docs/easter-eggs.md).
+Tick **Fast Mod** when you make an instance, or turn on **Boost FPS** in Settings for one you already play. Untick whatever you don't want.
 
-![The player being sick, lying down, the death screen, and back again](docs/images/respawn.jpg)
+| Mod | What it does |
+| --- | --- |
+| [Sodium](https://modrinth.com/mod/sodium) | Draws the world faster |
+| [Lithium](https://modrinth.com/mod/lithium) | Makes the game's own work lighter, such as mobs and physics |
+| [FerriteCore](https://modrinth.com/mod/ferrite-core) | Uses less memory |
+| [Entity Culling](https://modrinth.com/mod/entityculling) | Skips mobs and chests you can't see |
+| [ImmediatelyFast](https://modrinth.com/mod/immediatelyfast) | Speeds up drawing text, menus and items |
 
-## Download
+![The Accessibility page, and choosing speed mods for a new instance](docs/images/accessibility.jpg)
 
-**0.1.7 is the current release.** Glint is still very new, so expect bugs, keep copies of worlds you care about, and please [report what breaks](https://github.com/mnetm1555/glint/issues). Everything before 0.1.7 was a pre-release; those versions are on the [Releases page](https://github.com/mnetm1555/glint/releases).
+Boost FPS only manages files it added. If you already run your own Sodium build, it stays exactly as it is, also when you turn the switch off. There are no FPS numbers here because nobody has benchmarked it properly yet. If you do, with F3 open in the same spot with and without the mods, [send them in](https://github.com/mnetm1555/glint/issues/new?template=test-report.yml).
 
-| Your computer | File | Opening it the first time |
+## Install
+
+| System | Download | First start |
 | --- | --- | --- |
-| Mac with Apple silicon, macOS 14 or later | [Glint-macOS.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint-macOS.zip) | Unzip, drag Glint to Applications and open it. macOS will refuse. Go to System Settings, Privacy & Security, and press Open Anyway. |
-| Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint.exe) | Nothing to install. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway. |
-| Fedora on a 64-bit Intel or AMD computer | [glint-launcher-0.1.7-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.7/glint-launcher-0.1.7-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.7-1.x86_64.rpm` |
+| macOS 14 or later, Apple silicon | [Glint-macOS.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint-macOS.zip) | Unzip, drag Glint to Applications, then see below |
+| Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint.exe) | Runs as it is. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway |
+| Fedora, 64-bit Intel or AMD | [glint-launcher-0.1.7-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.7/glint-launcher-0.1.7-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.7-1.x86_64.rpm` |
 
-On a Mac you can also do it in Terminal. Drag Glint to Applications first, then run:
+The builds aren't signed with a paid developer certificate, so macOS blocks the first start. Either open System Settings, Privacy & Security and press Open Anyway, or clear the download mark in Terminal:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Glint.app
 ```
 
-macOS marks apps that come from the internet, and this removes the mark from Glint only. After that it opens with a normal double-click. You need to do it again when you download a new version.
+Go past these warnings only for files from this page, and compare them with `SHA256SUMS.txt` in the [same release](https://github.com/mnetm1555/glint/releases/tag/v0.1.7) if you want to be sure.
 
-macOS and Windows complain because Glint isn't signed with a paid developer certificate. Go past the warning only if the file came from this page. To be sure, compare it with `SHA256SUMS.txt` in the same release.
+Then press **Add account**, type a player name, and press **Install and Play**. You need to own Minecraft.
 
-Then press Add account, type a player name, and press Install and Play. You need to own Minecraft. An offline account like this works in single-player and on servers that allow it. Microsoft sign-in is in the code but has never been tried with a real account, and it needs an app ID approved by Mojang; the [guide](docs/guide.md#accounts) explains how to get one.
+## Accounts
 
-## Blueprint
+Offline accounts work in single-player and on servers that allow them. Microsoft sign-in is implemented but hasn't been tested with a real account. Mojang only accepts registered apps, so for now you need a client ID of your own; the account panel has a button for each step and the [guide](docs/guide.md#accounts) explains them. Your password is typed on Microsoft's page, and the token goes into the system's own store: the keychain on macOS, GNOME Keyring or KWallet on Linux, DPAPI on Windows.
 
-**Yes, this was made with Claude in a day.** A person had the idea, chose the look and tried it on real computers. [Claude Code](https://claude.com/claude-code) wrote the code, and these pages too.
+## Accessibility
 
-![Blueprint: a Mac window and a Windows and Fedora window above one shared core](docs/images/blueprint.svg)
+**Reduce flashing and motion** keeps the player still, turns off the easter eggs, and sets three of Minecraft's own options at every start: no lightning flashes, no screen warping, no darkness pulsing. Mods, shaders and servers can still flash, because Glint can't check those. **Higher contrast** makes panels solid and text brighter. Both follow the system's settings too, and Esc closes whatever is in front.
 
-The Mac app is built from Apple's own controls. Windows and Fedora get a second window made to look the same. Everything below the windows exists once, so a bug fixed in the downloads is fixed on all three systems. The [blueprint page](docs/blueprint.md) follows one press of Play all the way down.
+## Under the hood
 
-The day was 24 December 2026:
+![Architecture: a Mac window and a Windows and Fedora window above one shared core](docs/images/architecture.svg)
 
-| | |
-| --: | --- |
-| 13:02 | First line of code |
-| 14:47 | 0.1.0 "First Block" runs on the Mac and on Fedora, and a Windows build exists that nobody has started yet |
-| 15:04 | 0.1.1 "Big Buttons". Tabs and switches can be clicked anywhere, not only on their text |
-| 15:22 | 0.1.2 "Creeper". The player explodes, gets dizzy and dances |
-| 15:31 | 0.1.3 "Respawn". The player can die of it, and respawn |
-| 15:44 | Glint opens on a real Windows PC for the first time |
-| 15:56 | 0.1.4 "Spyglass". Text on that PC looked soft, so it was redrawn |
-| 16:08 | 0.1.5 "Sprint". Fast Mod and Boost FPS |
+The core is shared by all three systems and never touches a window. On top of it sit two front ends: AppKit on macOS, through `objc2`, and `egui` with OpenGL on Windows and Linux. The player is rendered on the CPU, one pixel at a time from the 64×64 skin, so it looks the same everywhere and needs no 3D engine.
 
-## Looks
+NeoForge was the awkward part. Its official installer is a Java program with a window of its own, so Glint reads the steps packed inside and runs them headless, then remembers the patched files by hash so a second instance skips the work.
 
-iOS 16 to 18 means frosted panels, flat buttons and green switches that you can slide. The very first version used Apple's newer Liquid Glass. That was a misunderstanding, because Liquid Glass belongs to iOS 26, and it was replaced before 0.1.0.
+A finished install is written down as a small recipe: which Java, which jars, which arguments. It's written last, so an install that was cut off never looks complete. The [blueprint](docs/blueprint.md) goes through all of this, including what each decision cost.
 
-No code or artwork comes from FastClient or Apple. The valley is rendered by a small program in this repository, and so is the icon. The default players take their colors from their names, and the creeper's hiss is filtered noise.
+## Building from source
 
-## What has been tried
+You need stable Rust. On a Mac, also Apple's command line tools:
 
-| | Works | Nobody has tried |
+```bash
+git clone https://github.com/mnetm1555/glint
+cd glint
+./bundle.sh
+```
+
+`windows.sh` and `rpm.sh` cross-compile the other two with Zig. `cargo test` runs 35 tests in well under a second. [Building Glint](docs/building.md) has the details, a map of the source, and the command line options for starting an instance without the window.
+
+## Status
+
+Glint is new. 0.1.7 is the current release, everything before it was a pre-release, and this is how far testing has got:
+
+| | Tested | Still open |
 | --- | --- | --- |
-| Mac, M1, macOS 27 | Installing, Fabric, NeoForge, one modpack, mods, Java, easter eggs | Older versions of macOS |
-| Windows 11 PC | Installing, Fabric 26.4.1, playing in a world, quitting | NeoForge, adding mods, Boost FPS |
-| Fedora 45 in a virtual machine | The package, Fabric, NeoForge, mods, Boost FPS | A real graphics card, sound, the file chooser |
+| macOS, on an M1 | Installing, Fabric, NeoForge, mods, a modpack, Java, accessibility | Older versions of macOS |
+| Fedora 45, in a virtual machine | The package, Fabric, NeoForge, mods, accessibility | A real graphics card, sound, the file chooser |
+| Windows 11, with 0.1.3 | Installing, Fabric, playing in a world, quitting | Everything added since, NeoForge, mods |
 
-Minecraft before 1.19 is untested everywhere. If you have a Windows PC or a Fedora machine and half an hour, the [Windows list](docs/testing-windows.md) or the [Fedora list](docs/testing-fedora.md) says what to try, and there is a [form for what you found](https://github.com/mnetm1555/glint/issues/new?template=test-report.yml).
+Known limits:
 
-## Bugs, ideas and code
+- Minecraft before 1.19 is untested, and on Apple silicon it needs Rosetta.
+- Forge and Quilt aren't supported, and neither are CurseForge packs.
+- There is no build for Intel Macs or ARM Linux.
+- On Wayland, Glint can't bring its own window back after the game closes.
 
-Bugs go in the Issues tab, under Bug report. If you'd like Glint to do something it doesn't, post it under Ideas in Discussions, where other people can vote for it. To change the code yourself, start with [Building Glint](docs/building.md).
+Keep a copy of any world you'd be sad to lose.
 
----
+## Contributing
 
-[Changes](CHANGELOG.md) · [Terms of use](TERMS.md) · [Privacy](PRIVACY.md) · [Credits](CREDITS.md) · [MIT license](LICENSE) · [Licenses of the libraries inside](THIRD-PARTY-LICENSES.txt)
+Found a bug? Use the [bug form](https://github.com/mnetm1555/glint/issues/new?template=bug.yml), and attach `game.log` if Minecraft crashed. Ideas go in [Discussions](https://github.com/mnetm1555/glint/discussions), where others can vote on them. If you have a Windows PC or a Fedora machine, half an hour with the [Windows](docs/testing-windows.md) or [Fedora](docs/testing-fedora.md) test list helps more than anything else right now.
+
+## Credits and license
+
+The idea of a launcher that gets out of the way comes from FastClient, and the look from iOS 16 to 18. No code or artwork was taken from either. [Credits](CREDITS.md) lists the people and projects Glint depends on.
+
+Glint is under the [MIT license](LICENSE); the libraries inside have [their own](THIRD-PARTY-LICENSES.txt). See also the [terms of use](TERMS.md) and [privacy page](PRIVACY.md).
 
 **Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.**

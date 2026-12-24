@@ -97,4 +97,4 @@ The code for Microsoft sign-in opens Microsoft's own page, so the password never
 | Mojang's own Java | The version each Minecraft asks for | More disk space, and no ARM Linux |
 | Modrinth only | One search for mods and packs | CurseForge packs can't be opened |
 
-The measurements behind this are in the [test notes](research.md).
+The measurements behind this are in the [test notes](research.md). Who made Glint, and how long it took, is in [How Glint was made](how-it-was-made.md).
