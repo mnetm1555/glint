@@ -19,6 +19,9 @@ impl Weight {
     pub fn size(self, s: f32) -> FontId { FontId::new(s, self.family()) }
 }
 
+/// The nearest whole pixel. Shapes that start between two pixels look soft on a 1080p screen.
+pub fn on_pixel(ui: &Ui, p: Pos2) -> Pos2 { let k = ui.ctx().pixels_per_point(); (p * k).round() / k }
+
 /// One line, cut with an ellipsis if it doesn't fit, centred on the height of `r`.
 pub fn text(ui: &Ui, r: Rect, s: &str, font: FontId, color: Color32, align: Align) {
     let mut job = egui::text::LayoutJob::simple_singleline(s.split_whitespace().collect::<Vec<_>>().join(" "), font, color);
@@ -53,7 +56,7 @@ pub fn icon(ui: &Ui, centre: Pos2, i: Icon, size: f32, color: Color32) {
     let g = ui.painter().layout_no_wrap(s.into(), FontId::new(size, FontFamily::Name(family.into())), color);
     // Centre the drawn shape, not the line it sits on.
     let ink = g.mesh_bounds;
-    ui.painter().galley(centre - ink.center().to_vec2(), g, color);
+    ui.painter().galley(on_pixel(ui, centre - ink.center().to_vec2()), g, color);
 }
 
 /// A clickable area with a name for screen readers. Areas added later lie on top.
@@ -90,7 +93,7 @@ pub fn icon_button(ui: &Ui, centre: Pos2, i: Icon, size: f32, color: Color32, na
 /// An iOS switch, 51 by 31, with its left edge at `p`. Click it or slide its knob.
 /// Gives true when it should change.
 pub fn toggle(ui: &Ui, p: Pos2, name: &str, on: bool) -> bool {
-    let r = Rect::from_min_size(p, vec2(51., 31.));
+    let r = Rect::from_min_size(on_pixel(ui, p), vec2(51., 31.));
     let res = ui.interact(r, Id::unique(("switch", name)), Sense::click_and_drag());
     res.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, on, name));
     let rest = if on { 1. } else { 0. };

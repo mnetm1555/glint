@@ -7,7 +7,7 @@ use crate::{core::{auth, config::{Account, Config, Instance, Loader}, install, m
 use draw::*;
 pub use system::{open_with_desktop, trash};
 use system::system_fonts;
-use eframe::egui::{self, Align, Color32, ColorImage, FontData, FontDefinitions, FontFamily, Pos2, Rect, Sense, TextureHandle, TextureOptions, Ui, pos2, vec2};
+use eframe::egui::{self, epaint::text::{HintingTarget, SmoothHinting}, Align, Color32, ColorImage, FontData, FontDefinitions, FontFamily, Pos2, Rect, Sense, TextureHandle, TextureOptions, Ui, pos2, vec2};
 use std::{collections::{HashMap, HashSet}, path::PathBuf, sync::{Arc, atomic::Ordering::Relaxed, mpsc::{Receiver, Sender, channel}}, time::{Duration, Instant}};
 
 pub const DOCK: f32 = 56.;
@@ -84,6 +84,11 @@ pub fn run() {
     }
 }
 
+/// How much larger to draw things in a window of this size: 1 up to 2, in quarters.
+fn zoom_for(window: egui::Vec2) -> f32 {
+    let room = (window.x / 1040.).min(window.y / 660.);
+    ((room * 0.85 * 4.).floor() / 4.).clamp(1., 2.)
+}
 fn fonts(extra: Vec<(String, FontData)>) -> FontDefinitions {
     let mut f = FontDefinitions::empty();
     let names: Vec<String> = extra.iter().map(|(n, _)| n.clone()).collect();
@@ -99,11 +104,16 @@ fn fonts(extra: Vec<(String, FontData)>) -> FontDefinitions {
         f.font_data.insert(name.into(), Arc::new(FontData::from_static(v.font_bytes())));
         f.families.insert(FontFamily::Name(name.into()), vec![name.into()]);
     }
+    // Fits upright strokes to whole pixels, which keeps small text crisp on a 1080p screen.
+    for d in f.font_data.values_mut() {
+        Arc::make_mut(d).tweak.hinting_target = HintingTarget::Smooth(SmoothHinting { preserve_linear_metrics: false, ..Default::default() });
+    }
     f
 }
 impl Glint {
     fn new(ctx: &egui::Context) -> Self {
         ctx.set_theme(egui::Theme::Dark);
+        ctx.options_mut(|o| o.zoom_with_keyboard = false);
         ctx.set_fonts(fonts(vec![]));
         ctx.all_styles_mut(|s| {
             s.visuals.selection.bg_fill = AMBER.gamma_multiply(0.45);
@@ -591,6 +601,12 @@ impl eframe::App for Glint {
         ctx.request_repaint_after(Duration::from_millis(if calm { 250 } else { 33 }));
     }
     fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
+        // A big window gets bigger buttons and letters, in steps so that resizing stays smooth.
+        let zoom = zoom_for(ui.ctx().content_rect().size() * ui.ctx().zoom_factor());
+        if ui.ctx().zoom_factor() != zoom { ui.ctx().set_zoom_factor(zoom); }
+        // Letters may sit between pixels only where the pixels are too small to see.
+        let fine = ui.ctx().pixels_per_point() >= 1.5;
+        if ui.style().visuals.text_options.subpixel_binning != fine { ui.ctx().all_styles_mut(|s| s.visuals.text_options.subpixel_binning = fine); }
         let all = ui.ctx().content_rect();
         self.home(ui, all);
         if self.open.is_some() { self.panel(ui, all); }
@@ -605,4 +621,18 @@ impl eframe::App for Glint {
 
 pub fn skin_for(a: Option<&Account>) -> Skin {
     a.and_then(|a| Skin::load(&auth::skin_path(&a.uuid))).unwrap_or_else(|| Skin::generated(a.map_or("Glint", |a| &a.name)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn big_windows_zoom_and_still_fit_the_panels() {
+        assert_eq!(zoom_for(vec2(1040., 660.)), 1.);
+        assert_eq!(zoom_for(vec2(1920., 1008.)), 1.25);
+        for (w, h) in [(860., 620.), (1300., 780.), (1366., 700.), (1920., 1008.), (2560., 1380.), (3840., 2088.), (3840., 700.)] {
+            let z = zoom_for(vec2(w, h));
+            assert!(w / z >= 860. && h / z >= 620., "{w} by {h} leaves too little room");
+        }
+    }
 }
