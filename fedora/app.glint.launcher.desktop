@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Glint
+Comment=Install and play Minecraft
+Exec=glint
+Icon=app.glint.launcher
+Terminal=false
+Categories=Game;
+Keywords=minecraft;launcher;mods;fabric;neoforge;
+StartupWMClass=app.glint.launcher

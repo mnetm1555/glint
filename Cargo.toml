@@ -1,0 +1,55 @@
+[package]
+name = "glint"
+version = "0.1.5"
+edition = "2024"
+license = "MIT"
+description = "A small, fast Minecraft launcher for macOS, Fedora and Windows"
+
+[dependencies]
+md-5 = "0.11"
+png = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha1 = "0.11"
+ureq = { version = "3", default-features = false, features = ["gzip", "json"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-core-foundation = "0.3"
+objc2-core-graphics = "0.3"
+objc2-foundation = "0.3"
+objc2-quartz-core = "0.3"
+security-framework = "3"
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "glow", "wayland", "x11"] }
+egui-phosphor = { version = "0.15", default-features = false, features = ["fill", "bold"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+rfd = "0.18"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Security_Cryptography", "Win32_System_Console", "Win32_System_SystemInformation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true
+
+# For trying things out: nearly release speed, rebuilds in seconds.
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+opt-level = 2
+strip = false

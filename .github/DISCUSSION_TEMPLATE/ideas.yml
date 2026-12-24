@@ -1,0 +1,18 @@
+title: ""
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should Glint do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would you use it for?
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      multiple: true
+      options: [macOS, Windows, Fedora, Another Linux]

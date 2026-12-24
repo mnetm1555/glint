@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Glint is broken or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what you got. Screenshots help.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Windows, Fedora, Another Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: System version and Glint version
+      placeholder: Windows 11, Glint 0.1.5
+    validations:
+      required: true
+  - type: input
+    id: instance
+    attributes:
+      label: Minecraft version and mod loader
+      placeholder: 26.4.1 with Fabric
+  - type: input
+    id: graphics
+    attributes:
+      label: Graphics card
+      description: Only if it is about how something looks, or about speed.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: If Minecraft crashed, paste the end of game.log. The README says where Glint keeps its files. It can contain your player name and folder names, so read it first.
+      render: text

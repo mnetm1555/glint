@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>app.glint.launcher</id>
+  <name>Glint</name>
+  <summary>A small, fast Minecraft launcher</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description><p>Installs and starts Minecraft: Java Edition with Fabric, NeoForge or no mod loader, and gets mods and modpacks from Modrinth. It is not made or approved by Mojang or Microsoft.</p></description>
+  <launchable type="desktop-id">app.glint.launcher.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+</component>

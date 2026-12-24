@@ -1,0 +1,40 @@
+# Glint test list for Windows
+
+You need 64-bit Windows 10 or 11 and about 2 GB of free space.
+
+## Start it
+
+Copy `Glint.exe` to the PC and double-click it. There is nothing to install.
+
+Windows may show a blue "Windows protected your PC" screen, because the file isn't signed. If the copy came straight from your own Mac, "More info" and then "Run anyway" opens it. If your antivirus blocks it, don't turn the antivirus off. Send me a screenshot instead.
+
+## Check these first
+
+1. **Window:** Glint opens, the text is sharp, the icon shows in the taskbar, and the player turns when you drag it.
+2. **Account:** click "Add account" and add an offline name.
+3. **Play:** press "Install and Play" and say yes to Java. No black console window should appear, and Minecraft should reach the title screen.
+4. **In a world:** make a single-player world and play for five minutes. Check sound, mouse, full screen and frame rate.
+5. **After quitting:** Glint should come back and say "Play" again.
+
+## Then these, if you have time
+
+6. **Mods:** click the puzzle button, get Sodium and Mod Menu, and start the game. Both should work.
+7. **Add File:** in the same panel, "Add File" should open the Windows file chooser. Pick a Fabric mod you downloaded.
+8. **NeoForge:** open the button left of Play, choose "Other Instance", pick 1.21.1 and NeoForge, press Create, then play.
+9. **Modpack:** "Other Instance", then Modrinth. Get a small pack and play it.
+10. **Settings:** move the memory slider, and check that "Open mods folder" opens File Explorer in the right folder.
+11. **Delete:** delete an instance you made for testing. Its folder should be in the Recycle Bin.
+12. **Easter eggs:** on the main screen, click the player 10 times quickly. You should hear a hiss and a boom. Then shake the mouse fast from side to side until the player pukes. Do that three times in a row and press Respawn on the death screen. Last, press ↑ ↑ ↓ ↓ ← → ← → B A.
+13. **More FPS:** in a world, press F3 and note the FPS. Quit, turn on Boost FPS in Settings, press Add, and compare in the same spot. New instances have a Fast Mod box for the same mods.
+
+Skip Microsoft sign-in. It needs an app ID that isn't set up yet.
+
+## Send back
+
+- Which numbers worked and which didn't, with a screenshot of anything that looks wrong.
+- Your Windows version and graphics card.
+- If Minecraft crashes, the file `game.log`. Press Windows+R and enter `%APPDATA%\Glint\logs` to find it. It can contain your player name and folder names.
+
+## Remove
+
+Delete `Glint.exe`. Worlds and downloads are in `%APPDATA%\Glint`. Delete that folder too if you don't want them.

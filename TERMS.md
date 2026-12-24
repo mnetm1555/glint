@@ -1,0 +1,14 @@
+# Terms of use
+
+By using Glint you agree to these terms. They cover the app; the license covers the code. If the two disagree, the license wins.
+
+1. **Glint is not an official Minecraft product.** It is not approved by or associated with Mojang or Microsoft.
+2. **You need your own copy of Minecraft.** Glint doesn't give you one. Offline accounts are meant for people who own the game and want to play single-player or on servers that allow them. Don't use Glint to play a copy you don't own or to pretend to be another player.
+3. **Minecraft has its own rules.** Follow the [Minecraft EULA](https://www.minecraft.net/eula) and [Usage Guidelines](https://www.minecraft.net/usage-guidelines).
+4. **Mods and modpacks belong to their authors.** Glint downloads them from Modrinth when you ask. Each has its own license, and Glint's author doesn't check them. Only add mods you trust, because a mod can do anything a program can do.
+5. **Servers have rules too.** Some don't allow certain mods. Check before you join.
+6. **Keep backups.** Mods and updates can damage worlds. Copy the ones you care about.
+7. **There is no warranty.** Glint comes as it is, without a promise that it works or fits your purpose. As far as the law allows, its author isn't responsible for lost worlds, data or other damage.
+8. **These terms can change.** The version in this repository is the current one.
+
+A lawyer hasn't reviewed this text.

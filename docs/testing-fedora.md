@@ -1,0 +1,57 @@
+# Glint test list for Fedora
+
+You need a 64-bit Intel or AMD computer and about 2 GB of free space. Fedora 45 is the version it was tried on.
+
+## Install
+
+Open a terminal in the folder with the file and run:
+
+```bash
+sudo dnf install ./glint-launcher-0.1.5-1.x86_64.rpm
+```
+
+Use this command instead of double-clicking the file. The package isn't signed, and dnf may say it skipped the OpenPGP check. Then open Glint from the app menu.
+
+## Check these first
+
+1. **Window:** Glint opens, the text is sharp, and the player turns when you drag it.
+2. **Account:** click "Add account" and add an offline name.
+3. **Play:** press "Install and Play" and say yes to Java. Minecraft should reach the title screen.
+4. **In a world:** make a single-player world and play for five minutes. Check sound, mouse, full screen and frame rate.
+5. **After quitting:** Glint should say "Play" again. It may stay minimized on Wayland.
+
+## Then these, if you have time
+
+6. **Mods:** click the puzzle button, get Sodium and Mod Menu, and start the game. Both should work.
+7. **Add File:** in the same panel, "Add File" should open your file chooser. Pick a Fabric mod you downloaded.
+8. **NeoForge:** open the button left of Play, choose "Other Instance", pick 1.21.1 and NeoForge, press Create, then play.
+9. **Modpack:** "Other Instance", then Modrinth. Get a small pack and play it.
+10. **Settings:** move the memory slider, and check that "Open mods folder" opens your file manager.
+11. **Delete:** delete an instance you made for testing. Its folder should be in the Trash.
+12. **Easter eggs:** on the main screen, click the player 10 times quickly. You should hear a hiss and a boom. Then shake the mouse fast from side to side until the player pukes. Do that three times in a row and press Respawn on the death screen. Last, press ↑ ↑ ↓ ↓ ← → ← → B A.
+13. **More FPS:** in a world, press F3 and note the FPS. Quit, turn on Boost FPS in Settings, press Add, and compare in the same spot. New instances have a Fast Mod box for the same mods.
+
+Skip Microsoft sign-in. It needs an app ID that isn't set up yet.
+
+## Send back
+
+- Which numbers worked and which didn't, with a screenshot of anything that looks wrong.
+- Your graphics card, and what these two commands print:
+
+```bash
+cat /etc/fedora-release; echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE
+```
+
+```bash
+glint
+```
+
+The second one opens Glint and prints any error in the terminal. If Minecraft itself crashes, also send `~/.local/share/glint/logs/game.log`. It can contain your player name and folder names.
+
+## Remove
+
+```bash
+sudo dnf remove glint-launcher
+```
+
+Worlds and downloads stay in `~/.local/share/glint`. Delete that folder too if you don't want them.
