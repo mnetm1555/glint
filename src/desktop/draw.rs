@@ -87,16 +87,27 @@ pub fn icon_button(ui: &Ui, centre: Pos2, i: Icon, size: f32, color: Color32, na
     icon(ui, centre, i, size, color.gamma_multiply(dim(&res)));
     res
 }
-/// An iOS switch, 51 by 31, with its left edge at `p`.
+/// An iOS switch, 51 by 31, with its left edge at `p`. Click it or slide its knob.
+/// Gives true when it should change.
 pub fn toggle(ui: &Ui, p: Pos2, name: &str, on: bool) -> bool {
     let r = Rect::from_min_size(p, vec2(51., 31.));
-    let res = ui.interact(r, Id::unique(("switch", name)), Sense::click());
+    let res = ui.interact(r, Id::unique(("switch", name)), Sense::click_and_drag());
     res.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, on, name));
-    let t = ui.ctx().animate_bool(res.id, on);
+    let rest = if on { 1. } else { 0. };
+    let moved_id = res.id.with("moved");
+    // Measured from where the button went down, so the knob stays under the mouse.
+    let travel = ui.input(|i| Some(i.pointer.interact_pos()?.x - i.pointer.press_origin()?.x));
+    let moved: f32 = travel.filter(|_| res.dragged()).or(ui.data(|d| d.get_temp(moved_id))).unwrap_or(0.);
+    let held = (rest + moved / 20.).clamp(0., 1.);
+    let let_go = res.drag_stopped();
+    // Holding still and letting go counts as a click, as it does on the Mac.
+    let slid = let_go && (moved.abs() < 3. || (held > 0.5) != on);
+    ui.data_mut(|d| if res.dragged() && !let_go { d.insert_temp(moved_id, moved); } else { d.remove::<f32>(moved_id) });
+    let t = if res.dragged() && !let_go { ui.ctx().animate_value_with_time(res.id, held, 0.) } else { ui.ctx().animate_value_with_time(res.id, rest, 0.2) };
     let green = Color32::from_rgb(48, 209, 88);
     ui.painter().rect_filled(r, 16, egui::lerp(egui::Rgba::from(white(0.18))..=egui::Rgba::from(green), t));
     ui.painter().circle_filled(pos2(egui::lerp(r.left() + 15.5..=r.right() - 15.5, t), r.center().y), 13.5, Color32::WHITE);
-    res.clicked()
+    res.clicked() || slid
 }
 pub fn segmented(ui: &Ui, r: Rect, names: &[&str], on: usize) -> Option<usize> {
     ui.painter().rect_filled(r, 9, black(0.28));
@@ -104,7 +115,8 @@ pub fn segmented(ui: &Ui, r: Rect, names: &[&str], on: usize) -> Option<usize> {
     let mut picked = None;
     for (i, n) in names.iter().enumerate() {
         let part = at(r.left() + i as f32 * w, r.top(), w, r.height());
-        if press(ui, part, n).clicked() { picked = Some(i); }
+        // Reaches a little past the drawn control, so a near miss still counts.
+        if press(ui, part.expand2(vec2(0., 6.)), n).clicked() { picked = Some(i); }
         if i == on { ui.painter().rect_filled(part.shrink(2.), 7, white(0.22)); }
         text(ui, part, n, (if i == on { Weight::Semibold } else { Weight::Medium }).size(13.), white(1.), Align::Center);
     }

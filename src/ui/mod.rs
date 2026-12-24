@@ -5,7 +5,7 @@ mod widgets;
 
 use crate::{core::{auth, config::{Account, Config, Instance, Loader}, install, paths}, jobs::{self, Login, Pack, Shared, Status}};
 use block2::RcBlock;
-use objc2::{AnyThread, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::ProtocolObject, sel};
+use objc2::{DefinedClass, AnyThread, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::ProtocolObject, sel};
 use objc2_app_kit::*;
 use objc2_core_foundation::CGSize;
 use objc2_foundation::*;
@@ -59,9 +59,11 @@ pub fn app() -> &'static App { APP.with(|a| *a.get().expect("the app is set up b
 
 define_class!(
     // The backdrop. Dragging it turns the player and clicking it closes an open panel.
+    // Clicks on the empty parts of a panel arrive here too, and must leave the panel open.
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[name = "GlintRoot"]
+    #[ivars = Cell<bool>]
     struct Root;
     impl Root {
         #[unsafe(method(isFlipped))]
@@ -72,12 +74,15 @@ define_class!(
             APP.with(|a| if let Some(a) = a.get() { a.layout() });
         }
         #[unsafe(method(mouseDown:))]
-        fn mouse_down(&self, _: &NSEvent) {
+        fn mouse_down(&self, e: &NSEvent) {
             self.window().unwrap().makeFirstResponder(None);
-            app().show(None);
+            let at = self.convertPoint_fromView(e.locationInWindow(), None);
+            let inside = app().open.borrow().as_ref().is_some_and(|o| NSPointInRect(at, o.view.frame()));
+            self.ivars().set(!inside);
+            if !inside { app().show(None); }
         }
         #[unsafe(method(mouseDragged:))]
-        fn mouse_dragged(&self, e: &NSEvent) { app().yaw.set(app().yaw.get() + e.deltaX() as f32 * 0.012); }
+        fn mouse_dragged(&self, e: &NSEvent) { if self.ivars().get() { app().yaw.set(app().yaw.get() + e.deltaX() as f32 * 0.012); } }
         #[unsafe(method(mouseMoved:))]
         fn mouse_moved(&self, e: &NSEvent) {
             let p = self.convertPoint_fromView(e.locationInWindow(), None);
@@ -165,7 +170,7 @@ impl App {
         window.setContentMinSize(CGSize::new(860., 580.));
         window.setAppearance(NSAppearance::appearanceNamed(unsafe { NSAppearanceNameDarkAqua }).as_deref());
 
-        let root: Retained<Root> = unsafe { msg_send![super(Root::alloc(mtm()).set_ivars(())), initWithFrame: frame] };
+        let root: Retained<Root> = unsafe { msg_send![super(Root::alloc(mtm()).set_ivars(Cell::new(false))), initWithFrame: frame] };
         root.setWantsLayer(true);
         let backdrop = NSData::with_bytes(include_bytes!("../../assets/valley.jpg"));
         let shade = CAGradientLayer::new();

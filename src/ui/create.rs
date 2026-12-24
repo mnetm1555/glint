@@ -47,7 +47,7 @@ pub fn build() -> Open {
     };
     bar(20., 80., "Cancel", regular(), NSTextAlignment::Left, || app().show(Some(Panel::Instances)));
     let create_button = bar(W - 100., 80., "Create", semibold(), NSTextAlignment::Right, create);
-    let tabs = flipped(rect(0., 58., W, 32.));
+    let tabs = flipped(rect(0., 52., W, 44.));
     c.addSubview(&tabs);
     let body = flipped(rect(0., 98., W, H - 98.));
     c.addSubview(&body);
@@ -130,7 +130,7 @@ pub fn refresh() {
             chip(&s.body, rect(W / 2. - 60., 156., 120., 34.), "Cancel", false, move || p.cancel.store(true, Relaxed));
             return;
         }
-        segmented(&s.tabs, rect(20., 0., W - 40., 32.), &["Custom", "Modrinth", "Import"], tab, |i| {
+        segmented(&s.tabs, rect(20., 6., W - 40., 32.), &["Custom", "Modrinth", "Import"], tab, |i| {
             TAB.set(i);
             if i == 1 { run_search(); }
             app().redraw();
@@ -185,8 +185,7 @@ fn custom(s: &Sheet, offset: f64) {
             label(&r, rect(14., 9., 130., 18.), text, &font(14., regular()), &white(1.));
             if on { icon(&r, rect(156., 6., 24., 24.), "checkmark", 13., &amber()); }
             let p = press(&r, text, act);
-            p.setButtonType(NSButtonType::Switch);
-            p.setState(if on { NSControlStateValueOn } else { NSControlStateValueOff });
+            announce(&p, unsafe { NSAccessibilityCheckBoxRole }, on);
             c.addSubview(&r);
             if i > 0 { hairline(&c, 14., i as f64 * 36., 176.); }
         }

@@ -31,7 +31,9 @@ pub fn flipped(frame: CGRect) -> Retained<Flipped> {
     unsafe { msg_send![super(this), initWithFrame: frame] }
 }
 
-pub struct PressIvars { action: Callback }
+/// Gets how far the mouse has moved sideways, and whether it was let go.
+type Slide = Box<dyn Fn(f64, bool)>;
+pub struct PressIvars { action: Callback, slide: std::cell::OnceCell<Slide> }
 define_class!(
     // An invisible button over some content, which dims while pressed as iOS buttons do.
     #[unsafe(super(NSButton))]
@@ -47,6 +49,7 @@ define_class!(
         fn mouse_down(&self, e: &NSEvent) {
             // A refresh can take this button off screen while it is still being held.
             let _alive = self.retain();
+            if let Some(slide) = self.ivars().slide.get() { return self.track_slide(e.locationInWindow().x, slide); }
             let under = unsafe { self.superview() }.filter(|_| self.isEnabled());
             if let Some(v) = &under { v.setAlphaValue(0.55); }
             let _: () = unsafe { msg_send![super(self), mouseDown: e] };
@@ -56,9 +59,23 @@ define_class!(
         fn first_mouse(&self, _: Option<&NSEvent>) -> bool { true }
     }
 );
+impl Press {
+    /// Follows the mouse until it is let go. Moving under 3 points counts as a click.
+    fn track_slide(&self, from: f64, slide: &Slide) {
+        let Some(window) = self.window() else { return };
+        let mut moved = false;
+        while let Some(e) = window.nextEventMatchingMask(NSEventMask::LeftMouseDragged | NSEventMask::LeftMouseUp) {
+            let dx = e.locationInWindow().x - from;
+            let done = e.r#type() == NSEventType::LeftMouseUp;
+            moved |= dx.abs() >= 3.;
+            if moved { slide(dx, done); } else if done { (self.ivars().action)(); }
+            if done { break; }
+        }
+    }
+}
 /// Covers `parent` with a click target that VoiceOver and the keyboard can use too.
 pub fn press(parent: &NSView, label: &str, action: impl Fn() + 'static) -> Retained<Press> {
-    let this = Press::alloc(mtm()).set_ivars(PressIvars { action: Box::new(action) });
+    let this = Press::alloc(mtm()).set_ivars(PressIvars { action: Box::new(action), slide: Default::default() });
     let b: Retained<Press> = unsafe { msg_send![super(this), initWithFrame: parent.bounds()] };
     b.setBordered(false);
     b.setTransparent(true);
@@ -68,6 +85,13 @@ pub fn press(parent: &NSView, label: &str, action: impl Fn() + 'static) -> Retai
     b.setAccessibilityLabel(Some(&NSString::from_str(label)));
     parent.addSubview(&b);
     b
+}
+
+/// Tells VoiceOver that a button is a tab or switch, and whether it is on. AppKit's own radio and
+/// checkbox button types aren't used, because they take mouse clicks on only part of their area.
+pub fn announce(p: &Press, role: &NSAccessibilityRole, on: bool) {
+    p.setAccessibilityRole(Some(role));
+    unsafe { p.setAccessibilityValue(Some(&NSNumber::new_i32(on as i32))); }
 }
 
 pub struct HandlerIvars { action: Box<dyn Fn(&NSControl)> }
@@ -148,16 +172,27 @@ pub fn toggle(parent: &NSView, x: CGFloat, y: CGFloat, title: &str, on: bool, ac
     v.addSubview(&k);
     parent.addSubview(&v);
     let state = std::rc::Rc::new(std::cell::Cell::new(on));
-    let (bar, s) = (v.clone(), state.clone());
-    let p = press(&v, title, move || {
-        let on = !s.get();
-        s.set(on);
+    let me = std::rc::Rc::new(std::cell::RefCell::new(objc2::rc::Weak::<Press>::default()));
+    let (bar, s, b, thumb) = (v.clone(), state.clone(), me.clone(), k.clone());
+    let set = std::rc::Rc::new(move |on: bool| {
         fill(&bar, &track(on), 15.5);
-        animate(0.22, || k.animator_frame(rect(if on { 22. } else { 2. }, 2., 27., 27.)));
+        animate(0.22, || thumb.animator_frame(rect(if on { 22. } else { 2. }, 2., 27., 27.)));
+        if s.replace(on) == on { return; }
+        if let Some(b) = b.borrow().load() { announce(&b, unsafe { NSAccessibilityCheckBoxRole }, on); }
         action(on);
     });
-    p.setButtonType(NSButtonType::Switch);
-    p.setState(if on { NSControlStateValueOn } else { NSControlStateValueOff });
+    let (flip, s) = (set.clone(), state.clone());
+    let p = press(&v, title, move || flip(!s.get()));
+    *me.borrow_mut() = objc2::rc::Weak::from_retained(&p);
+    let bar = v.clone();
+    let _ = p.ivars().slide.set(Box::new(move |dx, done| {
+        let x = (if state.get() { 22. } else { 2. } + dx).clamp(2., 22.);
+        let on = x > 12.;
+        if done { return set(on); }
+        k.setFrame(rect(x, 2., 27., 27.));
+        fill(&bar, &track(on), 15.5);
+    }));
+    announce(&p, unsafe { NSAccessibilityCheckBoxRole }, on);
     p
 }
 
@@ -198,6 +233,7 @@ pub fn slider(frame: CGRect) -> Retained<NSSlider> {
 pub fn segmented(parent: &NSView, frame: CGRect, names: &[&str], chosen: usize, pick: impl Fn(usize) + Clone + 'static) {
     let v = flipped(frame);
     fill(&v, &rgba(0.46, 0.46, 0.50, 0.30), 9.);
+    parent.addSubview(&v);
     let w = (frame.size.width - 4.) / names.len() as f64;
     for (i, n) in names.iter().enumerate() {
         let part = flipped(rect(2. + w * i as f64, 2., w, frame.size.height - 4.));
@@ -205,12 +241,13 @@ pub fn segmented(parent: &NSView, frame: CGRect, names: &[&str], chosen: usize, 
         let l = label(&part, rect(0., (frame.size.height - 21.) / 2., w, 17.), n, &font(13., if i == chosen { semibold() } else { medium() }), &rgba(1., 1., 1., 1.));
         l.setAlignment(NSTextAlignment::Center);
         let pick = pick.clone();
-        let p = press(&part, n, move || pick(i));
-        p.setButtonType(NSButtonType::Radio);
-        p.setState(if i == chosen { NSControlStateValueOn } else { NSControlStateValueOff });
         v.addSubview(&part);
+        // Reaches a little past the drawn control, so a near miss still counts.
+        let target = flipped(rect(frame.origin.x + 2. + w * i as f64, frame.origin.y - 6., w, frame.size.height + 12.));
+        parent.addSubview(&target);
+        let p = press(&target, n, move || pick(i));
+        announce(&p, unsafe { NSAccessibilityRadioButtonRole }, i == chosen);
     }
-    parent.addSubview(&v);
 }
 
 pub struct FieldIvars { changed: std::cell::RefCell<Option<Callback>> }

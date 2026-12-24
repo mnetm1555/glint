@@ -32,7 +32,7 @@ pub fn build() -> Open {
     fill(&grabber, &white(0.3), 2.5);
     c.addSubview(&grabber);
     label(&c, rect(20., 20., 200., 32.), "Mods", &font(26., bold()), &white(1.));
-    let head = flipped(rect(0., 58., W, 32.));
+    let head = flipped(rect(0., 52., W, 44.));
     c.addSubview(&head);
     let search = field(&c, rect(20., 98., W - 40., 34.), "Search Modrinth", true);
     search.on_type(run_search);
@@ -93,7 +93,7 @@ pub fn refresh() {
         let s = s.borrow();
         let Some(s) = s.as_ref() else { return };
         for v in s.head.subviews().iter() { v.removeFromSuperview(); }
-        segmented(&s.head, rect(20., 0., W - 40., 32.), &["Browse", "Installed"], TAB.get(), |i| { TAB.set(i); app().redraw(); });
+        segmented(&s.head, rect(20., 6., W - 40., 32.), &["Browse", "Installed"], TAB.get(), |i| { TAB.set(i); app().redraw(); });
         let offset = s.list.subviews().iter().find_map(|v| v.downcast::<NSScrollView>().ok())
             .map_or(0., |v| v.contentView().bounds().origin.y);
         for v in s.list.subviews().iter() { v.removeFromSuperview(); }
