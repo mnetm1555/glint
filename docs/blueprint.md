@@ -2,16 +2,17 @@
 
 ![Blueprint: a Mac window and a Windows and Fedora window above one shared core](images/blueprint.svg)
 
-Glint 0.1.5 is 6,730 lines of Rust, tests included. Half of that is shared by all three systems. The two windows draw things and pass on clicks, and the shared half decides what a click does.
+Glint 0.1.6 is 7,124 lines of Rust, tests included. Half of that is shared by all three systems. The two windows draw things and pass on clicks, and the shared half decides what a click does.
 
 | Part | Lines | Job |
 | --- | --: | --- |
-| `src/core` | 2,254 | Versions, downloads, Java, loaders, mods, packs, accounts, starting the game |
-| `src/ui` | 2,007 | The Mac window, in AppKit |
-| `src/desktop` | 1,355 | The Windows and Fedora window, in egui |
+| `src/core` | 2,312 | Versions, downloads, Java, loaders, mods, packs, accounts, starting the game |
+| `src/ui` | 2,124 | The Mac window, in AppKit |
+| `src/desktop` | 1,450 | The Windows and Fedora window, in egui |
 | `src/skin.rs`, `src/eggs.rs` | 790 | Drawing the player, easter eggs |
-| `src/jobs.rs` | 244 | Work in the background |
-| `src/main.rs`, `src/cli.rs` | 80 | Start and command line |
+| `src/jobs.rs` | 293 | Work in the background |
+| `src/access.rs` | 74 | Less motion, higher contrast |
+| `src/main.rs`, `src/cli.rs` | 81 | Start and command line |
 
 ## From Play to the title screen
 
@@ -64,7 +65,7 @@ NeoForge has to patch Minecraft itself, and its official installer is a Java pro
 
 Glint asks Modrinth only for files that fit both the Minecraft version and the loader, and it takes a release before a beta. If a mod needs another mod, that one is fetched too, and whatever it needs in turn. A note of which file came from which project is what puts the tick in the search results.
 
-Boost FPS has a list of its own. When you turn it off, the files on that list are renamed so the game skips them, except Fabric API, which other mods may be using.
+Boost FPS has a list of its own: the files it added, and the mods you unticked. When you turn it off, its files are renamed so the game skips them, except Fabric API, which other mods may be using. Untick a mod and turn it on again, and only the ticked ones come back. A copy you added yourself isn't on the list, so nothing happens to it.
 
 ## Drawing the player
 
@@ -73,6 +74,14 @@ There is no 3D engine. For every pixel, the processor works out which side of wh
 The light was matched to the valley behind: a low, warm sun over one shoulder, and blue from the sky on the other side.
 
 Easter eggs change the pose, the paint or the number of boxes. For the creeper, the body is cut into blocks two skin pixels wide that fly, bounce and shrink separately.
+
+## Accessibility
+
+Two switches decide it, and the system can flip them too: Reduce Motion and Increase Contrast on a Mac, animation effects and contrast themes on Windows, and the matching GNOME settings on Fedora.
+
+With less motion, the player stands still and the easter eggs never start. Before each start Glint also writes three lines into the instance's `options.txt`: `hideLightningFlashes:true`, `screenEffectScale:0.0` and `darknessEffectScale:0.0`. That happens only when the switch in Glint is on. A system setting alone doesn't change your game.
+
+Higher contrast is done in one place per window, where colors are made. Every see-through white gets stronger there and every panel turns solid, so a new panel gets it for free.
 
 ## Sign-ins
 

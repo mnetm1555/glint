@@ -45,6 +45,7 @@ All three scripts replace your home folder's path with `/build` in the finished 
 | `src/jobs.rs` | Runs that work in the background and holds what the windows show |
 | `src/ui` | The Mac window |
 | `src/desktop` | The Windows and Linux window |
+| `src/access.rs` | Less motion and higher contrast |
 | `src/skin.rs` | Draws the player |
 | `src/eggs.rs` | The easter eggs and their sound |
 | `examples/scene.rs`, `examples/icon.rs` | Render the valley and the app icon |
@@ -64,6 +65,10 @@ Without `--vanilla` the first one uses Fabric. Set `GLINT_HOME` to an empty fold
 
 ## Tests
 
-`cargo test` runs 31 tests on a Mac in well under a second. Two more are skipped, because they need a real mod or modpack file on your disk.
+`cargo test` runs 34 tests on a Mac in well under a second. Three more are skipped: two need a real mod or modpack file on your disk, and one downloads speed mods into two instances at once:
+
+```bash
+GLINT_HOME=$(mktemp -d) cargo test two_at_once -- --ignored
+```
 
 They won't catch a button that ignores the mouse. One did slip through that way, and the [test notes](research.md) tell how.

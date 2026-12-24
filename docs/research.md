@@ -1,6 +1,6 @@
 # Test notes
 
-Everything here was measured or found on 24 December 2026. "The Mac" is an M1 with 8 GB of memory.
+Everything here was measured or found on 24 and 25 December 2026. "The Mac" is an M1 with 8 GB of memory.
 
 ## Speed
 
@@ -45,6 +45,14 @@ On macOS, a button of the radio or checkbox type accepts the mouse on only part 
 
 The hiss came too late. The first sound took 0.23 seconds to start, and almost all of that was the Mac waking its speakers; once they were awake it took 0.04. Glint plays a moment of silence on the fifth click, so they're ready by the tenth.
 
+### Speed mods that never arrived
+
+Making a second Fast Mod instance while the first was still downloading did nothing for the second one, without a word. Glint handled one instance at a time and dropped the other request. In 0.1.6 they run side by side. While testing that, another one turned up: the message "Speed mods are on" could open in the middle of New Instance and take a click meant for the sheet, or close the question about Java and leave the install waiting for an answer that never came. It now waits until nothing else is open.
+
+### Escape on the Mac
+
+With no text field in use, macOS didn't hand the Escape key to Glint's window, so it closed nothing. That went unnoticed until the keyboard was tested for 0.1.6.
+
 ### Soft text on a 1080p screen
 
 On the Windows PC the text and buttons looked blurry, because letters could land between two pixels. Fitting them to the pixel grid helped a little. Drawing everything 25% larger in a maximized window helped more.
@@ -63,7 +71,7 @@ An attempt to run the Windows version in Wine, inside a Linux virtual machine on
 
 ## What was tested how
 
-There are 31 automatic tests, for version rules, downloads, packs, mods, accounts and the easter eggs. The rest was done by using it:
+There are 34 automatic tests, for version rules, downloads, packs, mods, accounts, accessibility and the easter eggs. The rest was done by using it:
 
 - **Mac:** with real mouse input, and by starting the game.
 - **Fedora 45:** in a virtual machine with a virtual screen. The package was installed there and Minecraft started from it.

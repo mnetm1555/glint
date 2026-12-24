@@ -3,7 +3,7 @@ mod draw;
 mod sheets;
 mod system;
 
-use crate::{core::{auth, boost, config::{Account, Config, Instance, Loader}, install, meta::Catalog, mods::{self, Local, Manual}, paths}, jobs::{self, Login, Pack, Results, Shared, Status}, eggs::{self, Eggs}, skin::{self, Pose, Skin, Stand}};
+use crate::{access, core::{auth, boost, config::{Account, Config, Instance, Loader}, install, meta::Catalog, mods::{self, Local, Manual}, paths}, jobs::{self, Login, Pack, Results, Shared, Status}, eggs::{self, Eggs}, skin::{self, Pose, Skin, Stand}};
 use draw::*;
 pub use system::{open_with_desktop, trash};
 use system::system_fonts;
@@ -18,10 +18,12 @@ const INTER: [(Weight, &[u8]); 4] = [
 ];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Panel { Instances, New, Accounts, Settings, Mods }
+pub enum Panel { Instances, New, Accounts, Settings, Access, Mods }
 
 /// A question in the middle of the window, or something to read.
-pub enum Alert { DeleteInstance(Instance), RemoveAccount(Account), RemoveMod(Local), Notice(String, String), Boost(Instance) }
+pub enum Alert { DeleteInstance(Instance), RemoveAccount(Account), RemoveMod(Local), Notice(String, String),
+    /// The list of speed mods: for an instance, or for the one being made.
+    Boost(Option<Instance>, boost::Picks) }
 
 /// Answers from the desktop's file chooser, which runs on its own thread.
 pub enum Picked { Mods(Instance, bool, Vec<PathBuf>), Pack(PathBuf), Fonts(FontDefinitions) }
@@ -133,6 +135,8 @@ impl Glint {
         let (backdrop, frost) = (texture("backdrop", picture.into_rgba8()), texture("frost", soft));
 
         let cfg = Config::load();
+        access::choose(cfg.calm, cfg.contrast);
+        std::thread::spawn(access::ask_system);
         let shared = Shared::default();
         jobs::load_catalog(&shared);
         if let Some(i) = cfg.instance(None) { jobs::warm_up(i); }
@@ -257,9 +261,7 @@ impl Glint {
         let inst = self.instance();
         self.seen.installed = inst.as_ref().is_some_and(install::is_installed);
         self.seen.boost = inst.as_ref().is_some_and(boost::is_on);
-        let (boosting, boosted) = { let mut s = self.shared.lock().unwrap(); (s.mods.boosting.clone(), s.mods.boosted.take()) };
-        self.seen.boosting = boosting.is_some() && boosting.as_deref() == inst.as_ref().map(|i| i.id.as_str());
-        if let Some((title, message)) = boosted { self.alert = Some(Alert::Notice(title, message)); }
+        self.seen.boosting = inst.as_ref().is_some_and(|i| jobs::is_boosting(&self.shared, i));
         if self.open == Some(Panel::Mods) && let Some(i) = &inst {
             (self.seen.local, self.seen.missing, self.seen.have) = (mods::local(i), mods::missing(i), mods::installed_keys(i));
         }
@@ -278,7 +280,7 @@ impl Glint {
         let Some(account) = self.cfg.account().cloned() else { return self.show(Some(Panel::Accounts)) };
         let Some(inst) = self.instance() else { return jobs::load_catalog(&self.shared) };
         // A mod can arrive before one it needs, so starting halfway could crash the game.
-        if self.shared.lock().unwrap().mods.boosting.as_ref() == Some(&inst.id) {
+        if jobs::is_boosting(&self.shared, &inst) {
             self.alert = Some(Alert::Notice("Adding speed mods".into(), "Wait a few seconds, then press Play.".into()));
             return;
         }
@@ -303,7 +305,9 @@ impl Glint {
         let p = ui.painter();
         p.add(egui::Shadow { offset: [0, 6], blur: 26, spread: 0, color: black(0.28) }.as_shape(r, radius));
         p.add(egui::epaint::RectShape::filled(r, radius, Color32::WHITE).with_texture(self.frost.id(), Self::behind(all, r)));
+        let tint = if access::contrast() { 1. } else { tint };
         p.rect_filled(r, radius, Color32::from_rgba_unmultiplied(28, 28, 32, (tint * 255.) as u8));
+        outline(ui, r, radius);
     }
 
     /// Minecraft's death screen, over everything until they respawn.
@@ -348,8 +352,10 @@ impl Glint {
         // Flying blocks need the whole window.
         let r = if look.is_some() { all } else { usual };
         let l = &mut self.look;
-        *l = (l.0 + (self.look_at.0 - l.0) * 0.16, l.1 + (self.look_at.1 - l.1) * 0.16);
-        let time = self.started.elapsed().as_secs_f32();
+        let still = access::calm();
+        let to = if still { (0., 0.) } else { self.look_at };
+        *l = (l.0 + (to.0 - l.0) * 0.16, l.1 + (to.1 - l.1) * 0.16);
+        let time = if still { 0. } else { self.started.elapsed().as_secs_f32() };
         let pose = Pose { time, yaw: self.yaw, head_yaw: (l.0 - self.yaw * 0.55).clamp(-1., 1.), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default() };
         let k = |v: f32| (v * 400.) as i32;
         // A very large window gets a softer explosion instead of a slow one.
@@ -393,15 +399,15 @@ impl Glint {
             // The canvas around the player is wider than they are.
             let f = Self::player_frame(all);
             let body = f.shrink2(vec2(f.width() * 0.18, 0.)).with_max_y(f.top() + f.height() * skin::FEET);
-            if back.interact_pointer_pos().is_some_and(|p| body.contains(p)) { self.eggs.click(Instant::now()); }
+            if back.interact_pointer_pos().is_some_and(|p| body.contains(p)) && !access::calm() { self.eggs.click(Instant::now()); }
         }
         let by = back.drag_delta().x * 0.012;
         self.yaw += by;
-        self.eggs.turn(by, Instant::now());
-        if self.open.is_none() && !ui.input(|i| i.pointer.any_down()) && let Some(p) = ui.ctx().pointer_latest_pos() {
+        if !access::calm() { self.eggs.turn(by, Instant::now()); }
+        if self.open.is_none() && !access::calm() && !ui.input(|i| i.pointer.any_down()) && let Some(p) = ui.ctx().pointer_latest_pos() {
             self.eggs.shake(p.x / all.width(), Instant::now());
         }
-        if self.open.is_none() && self.alert.is_none() && ui.ctx().memory(|m| m.focused().is_none()) {
+        if self.open.is_none() && self.alert.is_none() && !access::calm() && ui.ctx().memory(|m| m.focused().is_none()) {
             // Key positions, so it also works with a Thai or other keyboard layout.
             let keys: Vec<_> = ui.input(|i| i.events.iter().filter_map(|e| match e {
                 egui::Event::Key { key, physical_key, pressed: true, repeat: false, .. } => Some(physical_key.unwrap_or(*key)),
@@ -450,6 +456,9 @@ impl Glint {
             None => icon(ui, pos2(r.left() + 21., r.center().y), Icon::Person, 18., white(1.)),
         }
         text(ui, at(r.left() + 41., r.top(), nw, 40.), name, font, white(1.), Align::Min);
+        let heart = at(r.left() - 48., 14., 40., 40.);
+        if self.pill(ui, heart, "Donate").clicked() { self.alert = Some(Alert::Notice(jobs::DONATE.0.into(), jobs::DONATE.1.into())); }
+        icon(ui, heart.center(), Icon::Heart, 17., white(1.));
 
         if let Status::Failed(e) = self.status.clone() && self.dismissed.as_ref() != Some(&self.status) {
             let font = Weight::Medium.size(13.);
@@ -535,43 +544,74 @@ impl Glint {
             }
             return;
         }
+        // Waits its turn, so it can't replace a question or take a click meant for a new instance.
+        if self.alert.is_none() && self.open != Some(Panel::New) && let Some((title, message)) = jobs::next_boosted(&self.shared) { self.alert = Some(Alert::Notice(title, message)); }
         let (title, message, verb) = match &self.alert {
             None => return,
             Some(Alert::Notice(t, m)) => (t.clone(), m.clone(), None),
-            Some(Alert::Boost(i)) => ("Add speed mods?".into(), boost::question(i), Some("Add")),
+            Some(Alert::Boost(i, picks)) => { let (i, picks) = (i.clone(), *picks); return self.ask_mods(ui, all, i, picks); }
             Some(Alert::DeleteInstance(i)) => (format!("Delete {}?", i.name), format!("Its worlds and mods move to the {}.", system::TRASH), Some("Delete")),
             Some(Alert::RemoveAccount(a)) => (format!("Remove {}?", a.name), "Worlds and settings stay on this computer.".into(), Some("Remove")),
             Some(Alert::RemoveMod(m)) => (format!("Remove {}?", m.title), format!("The file moves to the {}.", system::TRASH), Some("Remove")),
         };
         let choice = match verb {
             None => self.ask(ui, all, 270., &title, &message, &[("OK", AMBER)], true).map(|_| false),
-            Some(v) => self.ask(ui, all, 270., &title, &message, &[("Cancel", AMBER), (v, if v == "Add" { AMBER } else { RED })], false).map(|n| n == 1),
+            Some(v) => self.ask(ui, all, 270., &title, &message, &[("Cancel", AMBER), (v, RED)], false).map(|n| n == 1),
         };
         let Some(yes) = choice else { return };
         let alert = self.alert.take();
         if yes { self.carry_out(alert.unwrap()); }
     }
+    /// The speed mods with a box to tick for each. The main button does nothing while none is ticked.
+    fn ask_mods(&mut self, ui: &mut Ui, all: Rect, inst: Option<Instance>, mut picks: boost::Picks) {
+        const ROW: f32 = 42.;
+        let (title, verb, loader) = match &inst { Some(i) => ("Add speed mods?", "Add", i.loader), None => ("Fast Mod", "Done", self.form.loader()) };
+        let message = boost::question(inst.as_ref().map(|i| i.name.as_str()), loader);
+        let ready = boost::any(picks);
+        let buttons = [("Cancel", AMBER), (verb, if ready { AMBER } else { AMBER.gamma_multiply(0.35) })];
+        let choice = self.ask_with(ui, all, 320., title, &message, &buttons, false, ROW * boost::MODS.len() as f32 + 8., |ui, r| {
+            for (n, (_, name, about)) in boost::MODS.into_iter().enumerate() {
+                let row = at(r.left() + 8., r.top() + n as f32 * ROW, r.width() - 16., ROW);
+                if tick_box(ui, pos2(row.left() + 8., row.top() + 10.), row, name, picks[n]) { picks[n] = !picks[n]; }
+                text(ui, at(row.left() + 42., row.top() + 2., 250., 20.), name, Weight::Medium.size(14.), white(1.), Align::Min);
+                text(ui, at(row.left() + 42., row.top() + 20., 254., 18.), about, Weight::Regular.size(12.), white(0.65), Align::Min);
+            }
+        });
+        let alert = Alert::Boost(inst, picks);
+        match choice {
+            Some(1) if ready => { self.alert = None; self.carry_out(alert); }
+            Some(0) => self.alert = None,
+            _ => self.alert = Some(alert),
+        }
+    }
     /// The centred iOS alert. Clicking outside or pressing Escape counts as cancelling.
     fn ask(&mut self, ui: &mut Ui, all: Rect, w: f32, title: &str, message: &str, buttons: &[(&str, Color32)], stacked: bool) -> Option<usize> {
+        self.ask_with(ui, all, w, title, message, buttons, stacked, 0., |_, _| {})
+    }
+    /// The same with `extra` points for `body` to draw in, between the message and the buttons.
+    #[allow(clippy::too_many_arguments)]
+    fn ask_with(&mut self, ui: &mut Ui, all: Rect, w: f32, title: &str, message: &str, buttons: &[(&str, Color32)], stacked: bool, extra: f32, body: impl FnOnce(&Ui, Rect)) -> Option<usize> {
         let cancel = buttons.iter().position(|b| b.0 == "Cancel").unwrap_or(0);
         ui.painter().rect_filled(all, 0, black(0.35));
         let mut out = ui.interact(all, egui::Id::unique("alert cover"), Sense::click_and_drag()).clicked().then_some(cancel);
         if ui.input(|i| i.key_pressed(egui::Key::Escape)) { out = Some(cancel); }
         let g = ui.painter().layout(message.into(), Weight::Regular.size(13.), Color32::WHITE, w - 32.);
-        let top = 62. + g.size().y;
+        let text_end = 62. + g.size().y;
+        let top = text_end + extra;
         let rows = if stacked { buttons.len() } else { 1 } as f32;
         let r = Rect::from_center_size(all.center(), vec2(w, top + rows * 44.));
         self.frosted(ui, r, 14, 0.86);
         ui.interact(r, egui::Id::unique("alert body"), Sense::click_and_drag());
         text(ui, at(r.left() + 16., r.top() + 18., w - 32., 22.), title, Weight::Semibold.size(16.), white(1.), Align::Center);
         paragraph(ui, at(r.left() + 16., r.top() + 44., w - 32., 200.), message, 13., white(0.9), Align::Center);
+        body(ui, at(r.left(), r.top() + text_end, w, extra));
         for (i, (label, color)) in buttons.iter().enumerate() {
             let bw = if stacked { w } else { w / buttons.len() as f32 };
             let (x, y) = if stacked { (r.left(), r.top() + top + i as f32 * 44.) } else { (r.left() + i as f32 * bw, r.top() + top) };
             let b = at(x, y, bw, 44.);
             hairline(ui, x, y, bw);
             if !stacked && i > 0 { ui.painter().rect_filled(at(x, y, 0.75, 44.), 0, white(0.13)); }
-            let res = press(ui, b, label);
+            let res = press_as(ui, b, ("alert", label), label);
             let main = i == 0;
             text(ui, b, label, if main { Weight::Semibold } else { Weight::Regular }.size(15.5), *color, Align::Center);
             if res.clicked() { out = Some(i); }
@@ -581,7 +621,8 @@ impl Glint {
     fn carry_out(&mut self, a: Alert) {
         match a {
             Alert::Notice(..) => {}
-            Alert::Boost(i) => jobs::boost(&self.shared, i),
+            Alert::Boost(Some(i), picks) => jobs::boost(&self.shared, i, picks),
+            Alert::Boost(None, picks) => self.form.pick(picks),
             Alert::DeleteInstance(i) => {
                 let dir = i.dir();
                 if dir.exists() && let Err(e) = trash(&dir) { return self.fail(&e); }

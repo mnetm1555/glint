@@ -23,6 +23,15 @@ pub fn start(r: &Recipe, cfg: &Config, account: &Account, token: Option<&str>, i
     for d in [game.as_path(), mods.as_path(), log.parent().unwrap()] {
         std::fs::create_dir_all(d).context(format!("Couldn't create {}", d.display()))?;
     }
+    if cfg.calm {
+        let file = game.join("options.txt");
+        // A file that can't be read stays as it is.
+        let old = if file.exists() { std::fs::read_to_string(&file).ok() } else { Some(String::new()) };
+        if let Some(old) = old {
+            let new = crate::access::calm_options(&old);
+            if new != old { paths::write(&file, new.as_bytes())?; }
+        }
+    }
     let path = |p: &std::path::Path| p.to_string_lossy().into_owned();
     let classpath = r.classpath.iter().map(|(p, _)| path(p)).collect::<Vec<_>>().join(system::SEPARATOR);
     // Versions before 1.6 look for sounds in the game folder itself.

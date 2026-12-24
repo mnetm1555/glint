@@ -32,6 +32,8 @@ Under **Installed**, the switch turns a mod off without deleting it. This is the
 
 These are the same five mods with two ways to get them: a box in New Instance, and a switch in Settings for the selected instance.
 
+You don't have to take all five. In New Instance, press **Choose** next to the box; in Settings, the list opens when you turn the switch on. Untick what you don't want. Glint remembers the choice for each instance, so to change it later, turn Boost FPS off and on again.
+
 ![The Fast Mod box in New Instance, and the question Boost FPS asks first](images/fast-mod.jpg)
 
 | Mod | What it does |
@@ -43,6 +45,20 @@ These are the same five mods with two ways to get them: a box in New Instance, a
 | ImmediatelyFast | Speeds up drawing text, menus and items |
 
 Fabric instances also get Fabric API, because Entity Culling needs it. If you already have one of the five, Glint keeps your copy. Turning Boost FPS off disables only the files it added, and Fabric API stays, since your other mods may depend on it.
+
+## Accessibility
+
+Open Settings, then Accessibility.
+
+**Reduce flashing and motion** turns off the easter eggs, which include a flashing creeper, and the player stands still. Minecraft gets three of its own settings changed each time you start it: lightning flashes are hidden, and the screen no longer warps from nausea, portals or darkness. While the switch is on, changing those three in the game lasts only until the next start. When you turn the switch off, they stay as they are, and you can set them in Minecraft under Options, Accessibility Settings.
+
+Glint can't check mods, shaders or servers. Any of them can still flash.
+
+**Higher contrast** makes text brighter and panels solid, with a line around them.
+
+If your system already asks for less motion or more contrast, Glint follows it, and the page says so. On Windows and Fedora it looks once, when it opens.
+
+On Windows and Fedora the Tab key moves between buttons, Enter presses them and Escape closes what's in front. On a Mac, Escape works too. For Tab, turn on Full Keyboard Access in the system settings. Buttons, tabs and switches have names for VoiceOver and other screen readers. Nobody who uses a screen reader every day has tried Glint yet, so if something is read out wrong, please report it.
 
 ## Memory
 

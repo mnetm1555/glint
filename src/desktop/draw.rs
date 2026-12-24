@@ -6,7 +6,7 @@ pub const RED: Color32 = Color32::from_rgb(255, 69, 58);
 pub const AMBER: Color32 = Color32::from_rgb(255, 179, 77);
 pub const BLUE: Color32 = Color32::from_rgb(64, 156, 255);
 pub const INK: Color32 = Color32::from_rgb(38, 24, 8);
-pub fn white(a: f32) -> Color32 { Color32::from_white_alpha((a * 255.) as u8) }
+pub fn white(a: f32) -> Color32 { Color32::from_white_alpha((crate::access::white(a as f64) * 255.) as u8) }
 pub fn black(a: f32) -> Color32 { Color32::from_black_alpha((a * 255.) as u8) }
 pub fn at(x: f32, y: f32, w: f32, h: f32) -> Rect { Rect::from_min_size(pos2(x, y), vec2(w, h)) }
 
@@ -43,10 +43,12 @@ pub fn paragraph(ui: &Ui, r: Rect, s: &str, size: f32, color: Color32, align: Al
 pub fn width(ui: &Ui, s: &str, font: FontId) -> f32 { ui.painter().layout_no_wrap(s.into(), font, Color32::WHITE).size().x }
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Icon { Play, Down, Close, Puzzle, Gear, Dots, Trash, Check, Person, Minus, Search, Folder, Refresh, Up, Wait, Game, Warn, Import }
+pub enum Icon { Play, Down, Close, Puzzle, Gear, Dots, Trash, Check, Person, Minus, Search, Folder, Refresh, Up, Wait, Game, Warn, Import, Access, Heart }
 pub fn icon(ui: &Ui, centre: Pos2, i: Icon, size: f32, color: Color32) {
     let (family, s) = match i {
         Icon::Play => ("fill", fill::PLAY), Icon::Puzzle => ("fill", fill::PUZZLE_PIECE), Icon::Gear => ("fill", fill::GEAR_SIX),
+        Icon::Heart => ("fill", fill::HEART),
+        Icon::Access => ("fill", fill::PERSON_ARMS_SPREAD),
         Icon::Person => ("fill", fill::USER), Icon::Game => ("fill", fill::GAME_CONTROLLER), Icon::Warn => ("fill", fill::WARNING_CIRCLE),
         Icon::Wait => ("fill", fill::HOURGLASS), Icon::Down => ("strong", bold::ARROW_DOWN), Icon::Close => ("strong", bold::X),
         Icon::Dots => ("strong", bold::DOTS_THREE), Icon::Trash => ("strong", bold::TRASH), Icon::Check => ("strong", bold::CHECK),
@@ -60,14 +62,29 @@ pub fn icon(ui: &Ui, centre: Pos2, i: Icon, size: f32, color: Color32) {
 }
 
 /// A clickable area with a name for screen readers. Areas added later lie on top.
-pub fn press(ui: &Ui, r: Rect, name: &str) -> Response {
-    let res = ui.interact(r, Id::unique(("press", name)), Sense::click());
+pub fn press(ui: &Ui, r: Rect, name: &str) -> Response { press_as(ui, r, ("press", name), name) }
+/// `press` with its own id, for a button that shares its name with one behind it.
+pub fn press_as(ui: &Ui, r: Rect, id: (&str, &str), name: &str) -> Response {
+    let res = ui.interact(r, Id::unique(id), Sense::click());
     res.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
-    if res.has_focus() { ui.painter().rect_stroke(r.shrink(1.), 8, Stroke::new(2., AMBER), egui::StrokeKind::Inside); }
+    if res.has_focus() { ui.painter().rect_stroke(r.expand(1.), 10, Stroke::new(2.5, Color32::WHITE), egui::StrokeKind::Outside); }
     if res.hovered() { res.on_hover_cursor(egui::CursorIcon::PointingHand) } else { res }
 }
 fn dim(r: &Response) -> f32 { if r.is_pointer_button_down_on() { 0.6 } else { 1. } }
 
+/// A box to tick at `p`. All of `row` takes the click. Gives whether it was clicked.
+pub fn tick_box(ui: &Ui, p: Pos2, row: Rect, name: &str, on: bool) -> bool {
+    let res = press_as(ui, row, ("tick", name), name);
+    res.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, true, on, name));
+    let b = Rect::from_min_size(p, vec2(22., 22.));
+    ui.painter().rect_filled(b, 6, if on { AMBER } else { white(0.16) });
+    if on { icon(ui, b.center(), Icon::Check, 14., INK); }
+    res.clicked()
+}
+/// The edge that see-through panels don't need, for higher contrast.
+pub fn outline(ui: &Ui, r: Rect, radius: u8) {
+    if crate::access::contrast() { ui.painter().rect_stroke(r, radius, Stroke::new(1., Color32::from_gray(150)), egui::StrokeKind::Inside); }
+}
 pub fn card(ui: &Ui, r: Rect) { ui.painter().rect_filled(r, 12, white(0.09)); }
 pub fn hairline(ui: &Ui, x: f32, y: f32, w: f32) { ui.painter().rect_filled(at(x, y, w, 0.75), 0, white(0.13)); }
 
@@ -129,6 +146,7 @@ pub fn field(ui: &mut Ui, r: Rect, value: &mut String, hint: &str, search: bool)
 /// For a field whose hint changes while it is in use.
 pub fn field_named(ui: &mut Ui, name: &str, r: Rect, value: &mut String, hint: &str, search: bool) -> Response {
     ui.painter().rect_filled(r, 10, black(0.26));
+    outline(ui, r, 10);
     if search { icon(ui, pos2(r.left() + 18., r.center().y), Icon::Search, 14., white(0.6)); }
     let inner = Rect::from_min_max(pos2(r.left() + if search { 32. } else { 12. }, r.top()), pos2(r.right() - 10., r.bottom()));
     let edit = egui::TextEdit::singleline(value)

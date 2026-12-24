@@ -1,29 +1,55 @@
 //! Boost FPS: a set of speed mods from Modrinth that one switch adds and turns off again.
-use super::{Result, config::Instance, mods::{self, Hit, Local, Manual}, paths};
+use super::{Result, config::{Instance, Loader}, mods::{self, Hit, Local, Manual}, paths};
 use serde::{Deserialize, Serialize};
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{collections::{BTreeMap, BTreeSet}, path::PathBuf};
 
-/// Modrinth id and name.
-const MODS: [(&str, &str); 5] = [
-    ("AANobbMI", "Sodium"), ("gvQqBUqZ", "Lithium"), ("uXXizFIs", "FerriteCore"), ("NNAgCjsB", "Entity Culling"), ("5ZwdcRci", "ImmediatelyFast"),
+/// Modrinth id, name and what it does.
+pub const MODS: [(&str, &str, &str); 5] = [
+    ("AANobbMI", "Sodium", "Draws the world faster"),
+    ("gvQqBUqZ", "Lithium", "Makes mobs and physics lighter"),
+    ("uXXizFIs", "FerriteCore", "Uses less memory"),
+    ("NNAgCjsB", "Entity Culling", "Skips mobs and chests you can't see"),
+    ("5ZwdcRci", "ImmediatelyFast", "Speeds up text, menus and items"),
 ];
+/// Which of `MODS` are ticked.
+pub type Picks = [bool; MODS.len()];
+pub const ALL: Picks = [true; MODS.len()];
+pub fn any(p: Picks) -> bool { p.contains(&true) }
 /// Under the Fast Mod box for new instances.
-pub const NOTE: &str = "Adds Sodium, Lithium and 3 more from Modrinth";
-/// What Glint shows before it adds anything.
-pub fn question(i: &Instance) -> String {
-    let names = MODS.map(|m| m.1);
-    let api = if i.loader == super::config::Loader::Fabric { " Fabric API comes along if it's missing." } else { "" };
-    format!("Glint gets {} and {} from Modrinth for {}.{api}", names[..4].join(", "), names[4], i.name)
+pub fn note(p: Picks) -> String {
+    let names: Vec<&str> = MODS.iter().zip(p).filter(|(_, on)| *on).map(|(m, _)| m.1).collect();
+    match names[..] {
+        [] => "No mods ticked".into(),
+        [a] => a.into(),
+        [a, b] => format!("{a} and {b}"),
+        [a, b, ..] => format!("{a}, {b} and {} more", names.len() - 2),
+    }
+}
+/// What Glint says above the list of mods.
+pub fn question(name: Option<&str>, loader: Loader) -> String {
+    let api = if loader == Loader::Fabric { " Fabric API comes along if one of them needs it." } else { "" };
+    match name {
+        Some(n) => format!("Glint gets the ticked mods from Modrinth for {n}.{api}"),
+        None => format!("Glint gets the ticked mods from Modrinth after you press Create.{api}"),
+    }
 }
 
 /// The files the switch added itself, by Modrinth id. Mods that were there before are never touched.
 #[derive(Default, Serialize, Deserialize)]
-struct Saved { on: bool, files: BTreeMap<String, String> }
+struct Saved {
+    on: bool,
+    files: BTreeMap<String, String>,
+    /// Mods that were unticked, by Modrinth id. Version 0.1.5 had no choice, so its files don't have this.
+    #[serde(default)]
+    skip: BTreeSet<String>,
+}
 fn path(i: &Instance) -> PathBuf { paths::meta().join("mods").join(format!("{}.boost.json", i.id)) }
 fn load(i: &Instance) -> Saved { std::fs::read(path(i)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default() }
 fn save(i: &Instance, s: &Saved) -> Result<()> { paths::write(&path(i), &serde_json::to_vec_pretty(s).unwrap()) }
 pub fn forget(i: &Instance) { let _ = std::fs::remove_file(path(i)); }
 pub fn is_on(i: &Instance) -> bool { load(i).on }
+/// The ticks from last time, or all of them.
+pub fn picks(i: &Instance) -> Picks { let s = load(i); MODS.map(|m| !s.skip.contains(m.0)) }
 
 fn plain(s: &str) -> String { s.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase() }
 fn file_name(m: &Local) -> String { m.file.file_name().unwrap_or_default().to_string_lossy().trim_end_matches(".disabled").to_string() }
@@ -34,11 +60,17 @@ fn set(i: &Instance, file: &str, on: bool) -> Result<bool> {
     }
 }
 
-/// Adds the mods, or turns them back on. Gives a title and a message about what happened.
-pub fn turn_on(i: &Instance) -> (String, String) {
+/// Adds the ticked mods, or turns them back on. Gives a title and a message about what happened.
+pub fn turn_on(i: &Instance, picks: Picks) -> (String, String) {
     let mut saved = load(i);
     let (mut added, mut there, mut problems) = (vec![], vec![], Vec::<Manual>::new());
-    for (id, title) in MODS {
+    saved.skip = MODS.iter().zip(picks).filter(|(_, on)| !on).map(|(m, _)| m.0.to_string()).collect();
+    for ((id, title, _), wanted) in MODS.into_iter().zip(picks) {
+        if !wanted {
+            // Only a file Glint added itself. A copy of your own stays as it is.
+            if let Some(f) = saved.files.get(id) { let _ = set(i, f, false); }
+            continue;
+        }
         if let Some(f) = saved.files.get(id) && set(i, f, true) == Ok(true) { added.push(title); continue; }
         // Someone can have the mod from a pack or a file of their own, without a record from Modrinth.
         if mods::installed_keys(i).contains(id) || mods::local(i).iter().any(|m| plain(&m.title) == plain(title)) { there.push(title); continue; }
@@ -82,7 +114,6 @@ pub fn turn_off(i: &Instance) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::config::Loader;
     fn manual(title: &str, reason: &str, file: &str) -> Manual { Manual { title: title.into(), page: String::new(), reason: reason.into(), file: file.into() } }
     #[test]
     fn says_what_happened() {
@@ -91,6 +122,19 @@ mod tests {
         assert_eq!(t, "Speed mods are on");
         assert_eq!(m, "Added to My Pack: Lithium. Already there: Sodium. Not made for this version: FerriteCore. Didn't work: ImmediatelyFast. The download failed. The links are in Mods, under Installed.");
         assert_eq!(report(&[], &[], &[manual("Sodium", "Couldn't reach Modrinth", "")], &i).0, "No speed mods added");
+    }
+    #[test]
+    fn names_what_is_ticked() {
+        assert_eq!(note(ALL), "Sodium, Lithium and 3 more");
+        assert_eq!(note([false, false, true, true, true]), "FerriteCore, Entity Culling and 1 more");
+        assert_eq!(note([false, true, false, true, false]), "Lithium and Entity Culling");
+        assert_eq!(note([true, false, false, false, false]), "Sodium");
+        assert!(!any([false; 5]) && any([false, false, false, false, true]));
+    }
+    #[test]
+    fn files_from_0_1_5_have_everything_ticked() {
+        let s: Saved = serde_json::from_str(r#"{"on":true,"files":{"AANobbMI":"sodium.jar"}}"#).unwrap();
+        assert!(s.on && s.skip.is_empty() && s.files.len() == 1);
     }
     #[test]
     fn titles_match_without_spaces_or_case() { assert_eq!(plain("Entity Culling"), plain("EntityCulling")); }

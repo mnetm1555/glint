@@ -3,7 +3,7 @@ mod mods;
 mod panels;
 mod widgets;
 
-use crate::{core::{auth, config::{Account, Config, Instance, Loader}, install, paths}, jobs::{self, Login, Pack, Shared, Status}};
+use crate::{access, core::{auth, boost::{self, Picks}, config::{Account, Config, Instance, Loader}, install, paths}, jobs::{self, Login, Pack, Shared, Status}};
 use block2::RcBlock;
 use objc2::{DefinedClass, AnyThread, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::ProtocolObject, sel};
 use objc2_app_kit::*;
@@ -11,11 +11,11 @@ use objc2_core_foundation::CGSize;
 use objc2_foundation::*;
 use objc2_quartz_core::*;
 use crate::{eggs::{self, Eggs, Key}, skin::{self, Pose, Skin, Stand}};
-use std::{cell::{Cell, OnceCell, RefCell}, sync::atomic::Ordering::Relaxed, time::Instant};
+use std::{cell::{Cell, OnceCell, RefCell}, rc::Rc, sync::atomic::Ordering::Relaxed, time::Instant};
 use widgets::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Panel { Instances, New, Accounts, Settings, Mods }
+pub enum Panel { Instances, New, Accounts, Settings, Access, Mods }
 
 /// One window, alive for the whole run. Only ever touched from the main thread.
 struct AlertButton<'a> { text: &'a str, color: Retained<NSColor>, weight: f64, act: Box<dyn Fn()> }
@@ -38,6 +38,7 @@ pub struct App {
     gear: Pill,
     mods: Pill,
     alert: RefCell<Option<Retained<Flipped>>>,
+    heart: Pill,
     account: Pill,
     account_face: RefCell<Option<Retained<NSView>>>,
     toast: Pill,
@@ -111,7 +112,7 @@ define_class!(
         #[unsafe(method(mouseExited:))]
         fn mouse_exited(&self, _: &NSEvent) { app().look_at.set((0.0, 0.0)); }
         #[unsafe(method(cancelOperation:))]
-        fn cancel(&self, _: Option<&objc2::runtime::AnyObject>) { if app().eggs.get().died(Instant::now()).is_some() { app().egg(|e| e.respawn(Instant::now())); } else if app().alert.borrow().is_some() { app().close_alert(); } else { app().show(None); } }
+        fn cancel(&self, _: Option<&objc2::runtime::AnyObject>) { app().escape(); }
     }
 );
 
@@ -230,6 +231,7 @@ impl App {
         gear.press.setKeyEquivalentModifierMask(NSEventModifierFlags::Command);
         let (account, _) = pill(&root, "person.crop.circle.badge.plus", 40., true, "Accounts", || app().toggle(Panel::Accounts));
         account.title.setFont(Some(&font(14., semibold())));
+        let (heart, _) = pill(&root, "heart.fill", 40., true, "Donate", || app().notice(jobs::DONATE.0, jobs::DONATE.1));
         let (toast, _) = pill(&root, "exclamationmark.triangle.fill", 44., false, "Open the game log", || {
             NSWorkspace::sharedWorkspace().openURL(&file_url(&paths::game_log()));
             app().dismiss_toast();
@@ -248,13 +250,15 @@ impl App {
         mark("views");
 
         let cfg = Config::load();
+        access::choose(cfg.calm, cfg.contrast);
+        restyle();
         let shared = Shared::default();
         jobs::load_catalog(&shared);
         if let Some(i) = cfg.instance(None) { jobs::warm_up(i); }
         let app = Box::leak(Box::new(App {
             cfg: RefCell::new(cfg), shared, window, root, shade, numerals, loader, player,
             skin: RefCell::new(Skin::generated("")), skin_of: RefCell::new(None),
-            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), account, account_face: RefCell::new(None),
+            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), heart, account, account_face: RefCell::new(None),
             toast, toast_dismissed: RefCell::new(None), open: RefCell::new(None),
             rebuild: Cell::new(false), revision: Cell::new(u64::MAX),
             yaw: Cell::new(skin::FRONT), look: Cell::new((0., 0.)), eggs: Default::default(), death: RefCell::new(None), player_frame: Default::default(), look_at: Cell::new((0., 0.)),
@@ -315,7 +319,7 @@ impl App {
         let Some(account) = self.cfg.borrow().account().cloned() else { return self.show(Some(Panel::Accounts)) };
         let Some(inst) = self.instance() else { return jobs::load_catalog(&self.shared) };
         // A mod can arrive before one it needs, so starting halfway could crash the game.
-        if self.shared.lock().unwrap().mods.boosting.as_ref() == Some(&inst.id) { return self.notice("Adding speed mods", "Wait a few seconds, then press Play."); }
+        if jobs::is_boosting(&self.shared, &inst) { return self.notice("Adding speed mods", "Wait a few seconds, then press Play."); }
         self.show(None);
         self.settle();
         *self.toast_dismissed.borrow_mut() = None;
@@ -354,7 +358,7 @@ impl App {
         let above = b.height - 28. - DOCK - 12. - s.height;
         match p {
             Panel::Instances => rect(self.version.glass.frame().origin.x, above, s.width, s.height),
-            Panel::Settings => { let g = self.gear.glass.frame(); rect(g.origin.x + g.size.width - s.width, above, s.width, s.height) }
+            Panel::Settings | Panel::Access => { let g = self.gear.glass.frame(); rect(g.origin.x + g.size.width - s.width, above, s.width, s.height) }
             Panel::Mods | Panel::New => rect((b.width - s.width) / 2., above, s.width, s.height),
             Panel::Accounts => rect(b.width - 16. - s.width, 64., s.width, s.height),
         }
@@ -388,6 +392,7 @@ impl App {
         let name_w = self.account.title.intrinsicContentSize().width.min(200.) + 4.;
         let aw = 40. + name_w + 16.;
         self.account.glass.setFrame(rect(b.width - 16. - aw, 14., aw, 40.));
+        self.heart.glass.setFrame(rect(b.width - 16. - aw - 48., 14., 40., 40.));
         self.account.title.setFrame(rect(41., 11., name_w, 18.));
         let tw = (self.toast.title.intrinsicContentSize().width + 66.).min(b.width - 60.);
         self.toast.glass.setFrame(rect((b.width - tw) / 2., y - 56., tw, 44.));
@@ -482,16 +487,16 @@ impl App {
     fn tick(&self) {
         let (revision, status, progress) = { let s = self.shared.lock().unwrap(); (s.revision, s.status.clone(), s.progress.clone()) };
         let stale = revision != self.revision.replace(revision);
+        // Waits its turn, so it can't close a question or take a click meant for a new instance.
+        if self.alert.borrow().is_none() && self.open.borrow().as_ref().map(|o| o.kind) != Some(Panel::New) && let Some((title, message)) = jobs::next_boosted(&self.shared) {
+            self.alert_rows(&title, &message, (300., 100.), vec![vec![AlertButton { text: "OK", color: amber(), weight: semibold(), act: Box::new(|| {}) }]], || {});
+        }
         if self.rebuild.replace(false) || stale {
             let ask = self.shared.lock().unwrap().java_ask.clone();
             if self.java_asked.replace(ask.is_some()) != ask.is_some() {
                 match &ask { Some(j) => self.ask_for_java(j), None => self.close_alert() }
             }
             self.refresh();
-            let boosted = self.shared.lock().unwrap().mods.boosted.take();
-            if let Some((title, message)) = boosted {
-                self.alert_rows(&title, &message, (300., 100.), vec![vec![AlertButton { text: "OK", color: amber(), weight: semibold(), act: Box::new(|| {}) }]], || {});
-            }
             let kind = self.open.borrow().as_ref().map(|o| o.kind);
             // A download starting or ending is no reason to interrupt someone typing.
             let typing = self.window.firstResponder().is_some_and(|r| r.downcast_ref::<NSText>().is_some());
@@ -551,13 +556,46 @@ impl App {
         animate(0.15, || cover.animator_alpha(1.));
         *self.alert.borrow_mut() = Some(cover);
     }
-    /// Asks before a Java download. The install thread is waiting for the answer.
-    pub fn ask_boost(&self, i: Instance) {
-        self.alert_rows("Add speed mods?", &crate::core::boost::question(&i), (300., 84.), vec![vec![
-            AlertButton { text: "Cancel", color: amber(), weight: semibold(), act: Box::new(|| {}) },
-            AlertButton { text: "Add", color: amber(), weight: regular(), act: Box::new(move || jobs::boost(&app().shared, i.clone())) },
+    /// Lists the speed mods with a box to tick for each. `verb` can't be pressed while none is ticked.
+    pub fn pick_mods(&self, title: &str, message: &str, verb: &str, picks: Picks, done: impl Fn(Picks) + 'static) {
+        const ROW: f64 = 42.;
+        let now = Rc::new(Cell::new(picks));
+        let chosen = now.clone();
+        let (c, buttons) = self.alert_rows(title, message, (320., 60. + ROW * boost::MODS.len() as f64), vec![vec![
+            AlertButton { text: "Cancel", color: amber(), weight: regular(), act: Box::new(|| {}) },
+            AlertButton { text: verb, color: amber(), weight: semibold(), act: Box::new(move || done(chosen.get())) },
         ]], || {});
+        let Some((main, main_press)) = buttons.into_iter().nth(1) else { return };
+        for (n, (_, name, about)) in boost::MODS.into_iter().enumerate() {
+            let r = flipped(rect(8., 104. + n as f64 * ROW, 304., ROW));
+            let tick = flipped(rect(8., 10., 22., 22.));
+            let mark = icon(&tick, rect(0., 0., 22., 22.), "checkmark", 12., &ink());
+            r.addSubview(&tick);
+            label(&r, rect(42., 3., 250., 18.), name, &font(14., medium()), &rgba(1., 1., 1., 1.));
+            label(&r, rect(42., 21., 254., 16.), about, &font(12., regular()), &rgba(1., 1., 1., 0.65));
+            let me = Rc::new(RefCell::new(objc2::rc::Weak::<Press>::default()));
+            let (now, main, main_press, b) = (now.clone(), main.clone(), main_press.clone(), me.clone());
+            let flip = now.clone();
+            let show = move || {
+                let on = now.get()[n];
+                fill(&tick, &*if on { amber() } else { rgba(1., 1., 1., 0.16) }, 6.);
+                mark.setHidden(!on);
+                if let Some(p) = b.borrow().load() { announce(&p, unsafe { NSAccessibilityCheckBoxRole }, on); }
+                main_press.setEnabled(boost::any(now.get()));
+                main.setAlphaValue(if boost::any(now.get()) { 1. } else { 0.35 });
+            };
+            show();
+            let p = press(&r, name, move || { let mut v = flip.get(); v[n] = !v[n]; flip.set(v); show(); });
+            announce(&p, unsafe { NSAccessibilityCheckBoxRole }, picks[n]);
+            *me.borrow_mut() = objc2::rc::Weak::from_retained(&p);
+            c.addSubview(&r);
+        }
     }
+    /// Asks which speed mods to add before anything is downloaded.
+    pub fn ask_boost(&self, i: Instance) {
+        self.pick_mods("Add speed mods?", &boost::question(Some(&i.name), i.loader), "Add", boost::picks(&i), move |p| jobs::boost(&app().shared, i.clone(), p));
+    }
+    /// Asks before a Java download. The install thread is waiting for the answer.
     fn ask_for_java(&self, j: &jobs::JavaAsk) {
         let answer = |yes: bool| jobs::update(&app().shared, |s| s.java_answer = Some(yes));
         self.alert_rows(
@@ -574,8 +612,8 @@ impl App {
             move || answer(false),
         );
     }
-    /// Every button closes the alert. Clicking outside it closes it too, after `dismissed`.
-    fn alert_rows(&self, title: &str, message: &str, (w, message_height): (f64, f64), rows: Vec<Vec<AlertButton>>, dismissed: impl Fn() + 'static) {
+    /// Gives back the box and its buttons. Every button closes the alert. Clicking outside it closes it too, after `dismissed`.
+    fn alert_rows(&self, title: &str, message: &str, (w, message_height): (f64, f64), rows: Vec<Vec<AlertButton>>, dismissed: impl Fn() + 'static) -> (Retained<Flipped>, Vec<(Retained<Flipped>, Retained<Press>)>) {
         self.close_alert();
         let b = self.root.bounds().size;
         let dim = flipped(rect(0., 0., b.width, b.height));
@@ -592,6 +630,7 @@ impl App {
         press(&c, title, || {});
         label(&c, rect(16., 19., w - 32., 22.), title, &font(16., semibold()), &rgba(1., 1., 1., 1.)).setAlignment(NSTextAlignment::Center);
         paragraph(&c, rect(16., 44., w - 32., message_height), message, 13., &rgba(1., 1., 1., 0.9)).setAlignment(NSTextAlignment::Center);
+        let mut buttons = vec![];
         for (i, row) in rows.into_iter().enumerate() {
             let (y, bw) = (top + i as f64 * 44., w / row.len() as f64);
             hairline(&c, 0., y, w);
@@ -599,8 +638,9 @@ impl App {
                 let r = flipped(rect(n as f64 * bw, y, bw, 44.));
                 label(&r, rect(0., 11., bw, 22.), b.text, &font(16., b.weight), &b.color).setAlignment(NSTextAlignment::Center);
                 let act = b.act;
-                press(&r, b.text, move || { act(); app().close_alert(); });
+                let p = press(&r, b.text, move || { act(); app().close_alert(); });
                 c.addSubview(&r);
+                buttons.push((r.clone(), p));
                 if n > 0 {
                     let line = flipped(rect(n as f64 * bw, y, 0.5, 44.));
                     fill(&line, &rgba(1., 1., 1., 0.14), 0.);
@@ -613,6 +653,20 @@ impl App {
         self.root.addSubview(&dim);
         animate(0.2, || dim.animator_alpha(1.));
         *self.alert.borrow_mut() = Some(dim);
+        (c, buttons)
+    }
+    /// Closes what is in front. Gives whether there was anything.
+    fn escape(&self) -> bool {
+        if self.eggs.get().died(Instant::now()).is_some() { self.egg(|e| e.respawn(Instant::now())); return true; }
+        if self.alert.borrow().is_some() { self.cancel_alert(); return true; }
+        let open = self.open.borrow().is_some();
+        if open { self.show(None); }
+        open
+    }
+    /// The install thread waits for an answer about Java, so it gets a no.
+    fn cancel_alert(&self) {
+        if self.shared.lock().unwrap().java_ask.is_some() { jobs::update(&self.shared, |s| s.java_answer = Some(false)); }
+        self.close_alert();
     }
     pub fn close_alert(&self) {
         if let Some(v) = self.alert.take() { let gone = v.clone(); animate_then(0.15, move || v.animator_alpha(0.), move || gone.removeFromSuperview()); }
@@ -641,6 +695,8 @@ impl App {
             let a = app();
             let event = unsafe { e.as_ref() };
             let typing = a.window.firstResponder().is_some_and(|r| r.downcast_ref::<NSText>().is_some());
+            // With no text field in use, macOS doesn't pass Escape on to the views.
+            if event.keyCode() == 53 && !typing && a.escape() { return std::ptr::null_mut(); }
             let busy = typing || a.open.borrow().is_some() || a.alert.borrow().is_some() || reduce_motion();
             // Key positions, so it also works with a Thai or other keyboard layout.
             let key = match event.keyCode() { 126 => Some(Key::Up), 125 => Some(Key::Down), 123 => Some(Key::Left), 124 => Some(Key::Right), 11 => Some(Key::B), 0 => Some(Key::A), _ => None };

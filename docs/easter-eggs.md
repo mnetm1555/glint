@@ -22,4 +22,4 @@ With no panel open, press ↑ ↑ ↓ ↓ ← → ← → B A. Shift and Caps Lo
 
 ## Flashing and motion
 
-On a Mac, all of this stays off while Reduce Motion is on in the system settings. The creeper flashes fewer than three times a second, the limit recommended for people with photosensitive epilepsy.
+All of this stays off while "Reduce flashing and motion" is on under Settings, Accessibility, or while the system asks for less motion. The creeper flashes fewer than three times a second, the limit recommended for people with photosensitive epilepsy.

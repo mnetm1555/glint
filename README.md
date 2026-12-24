@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/glint.png" width="96" alt=""></p>
 <h1 align="center">Glint</h1>
 <p align="center">A small Minecraft launcher for macOS, Windows and Fedora.<br>One player, one version number, one Play button.</p>
-<p align="center"><a href="https://github.com/mnetm1555/glint/releases/latest"><b>Download 0.1.5</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="https://github.com/mnetm1555/glint/discussions">Ideas</a></p>
+<p align="center"><a href="https://github.com/mnetm1555/glint/releases/latest"><b>Download 0.1.5</b></a> · <a href="https://github.com/mnetm1555/glint/releases/tag/v0.1.6">Try 0.1.6 early</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="https://github.com/mnetm1555/glint/discussions">Ideas</a></p>
 
 ![Glint's main screen](docs/images/home.jpg)
 
@@ -15,17 +15,23 @@ You make an **instance** for each way you like to play. One might be plain 26.4.
 
 The puzzle button searches Modrinth, but only for mods that fit the instance you have selected. Press Get on Mod Menu and Fabric API comes with it, because Mod Menu needs it. Now and then a file can't be downloaded; Glint then shows the link to its page, and an Add File button for when you've fetched it yourself. Modpacks come from the same place, or from a `.mrpack` file you already have.
 
-If your FPS is low, tick **Fast Mod** when you make an instance, or turn on **Boost FPS** in Settings for one you already play. Both add Sodium, Lithium, FerriteCore, Entity Culling and ImmediatelyFast. Settings asks before it downloads anything, and switching it off again leaves the mods you added yourself alone. How many frames this gains hasn't been measured yet.
+If your FPS is low, tick **Fast Mod** when you make an instance, or turn on **Boost FPS** in Settings for one you already play. Both offer Sodium, Lithium, FerriteCore, Entity Culling and ImmediatelyFast, and from 0.1.6 you can untick the ones you don't want. Settings asks before it downloads anything, and switching it off again leaves the mods you added yourself alone. How many frames this gains hasn't been measured yet.
 
 ![The Fast Mod box in New Instance, and the question Boost FPS asks first](docs/images/fast-mod.jpg)
 
 Minecraft 1.21.1 needs a different Java from 26.4.1. Glint tells you which one it wants and how big it is, gets it from Mojang if you agree, and keeps it in its own folder, apart from any other Java you have.
+
+From 0.1.6 there is an **Accessibility** page in Settings. One switch turns off flashing and movement in Glint, hides Minecraft's lightning flashes and stops its screen from warping. The other gives you brighter text on solid panels. Both follow your system's own settings as well. The [guide](docs/guide.md#accessibility) has the details, including what Glint can't switch off for you.
+
+![The Accessibility page, and the list of speed mods in higher contrast](docs/images/accessibility.jpg)
 
 There is also the matter of what happens when you spin the player too fast. That has [its own page](docs/easter-eggs.md).
 
 ![The player being sick, lying down, the death screen, and back again](docs/images/respawn.jpg)
 
 ## Download
+
+These are the files of 0.1.5, the current release. **0.1.6, "The Big Update", is a [pre-release](https://github.com/mnetm1555/glint/releases/tag/v0.1.6)**: it has the Accessibility page and the mod list described above, but it's new and may have bugs.
 
 | Your computer | File | Opening it the first time |
 | --- | --- | --- |
@@ -58,13 +64,13 @@ The day was 24 December 2026:
 | | |
 | --: | --- |
 | 13:02 | First line of code |
-| 14:47 | 0.1.0 runs on the Mac and on Fedora, and a Windows build exists that nobody has started yet |
-| 15:04 | 0.1.1. Tabs and switches can be clicked anywhere, not only on their text |
-| 15:22 | 0.1.2. The player explodes, gets dizzy and dances |
-| 15:31 | 0.1.3. The player can die of it, and respawn |
+| 14:47 | 0.1.0 "First Block" runs on the Mac and on Fedora, and a Windows build exists that nobody has started yet |
+| 15:04 | 0.1.1 "Big Buttons". Tabs and switches can be clicked anywhere, not only on their text |
+| 15:22 | 0.1.2 "Creeper". The player explodes, gets dizzy and dances |
+| 15:31 | 0.1.3 "Respawn". The player can die of it, and respawn |
 | 15:44 | Glint opens on a real Windows PC for the first time |
-| 15:56 | 0.1.4. Text on that PC looked soft, so it was redrawn |
-| 16:08 | 0.1.5. Fast Mod and Boost FPS |
+| 15:56 | 0.1.4 "Spyglass". Text on that PC looked soft, so it was redrawn |
+| 16:08 | 0.1.5 "Sprint". Fast Mod and Boost FPS |
 
 ## Looks
 

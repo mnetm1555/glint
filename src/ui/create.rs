@@ -26,6 +26,8 @@ thread_local! {
     static SHOWN: Cell<[bool; 4]> = const { Cell::new([true, false, false, false]) };
     /// Whether the new instance gets the speed mods.
     static FAST: Cell<bool> = const { Cell::new(false) };
+    /// Which speed mods it gets.
+    static PICKS: Cell<boost::Picks> = const { Cell::new(boost::ALL) };
     static LOADER: Cell<Loader> = const { Cell::new(Loader::Fabric) };
     static CHOSEN: RefCell<Option<String>> = const { RefCell::new(None) };
     static PERCENT: RefCell<Option<Retained<NSTextField>>> = const { RefCell::new(None) };
@@ -61,6 +63,7 @@ pub fn build() -> Open {
     packs.on_type(run_search);
     TAB.set(0);
     FAST.set(false);
+    PICKS.set(boost::ALL);
     CHOSEN.with(|v| *v.borrow_mut() = None);
     jobs::update(&app().shared, |s| if let Pack::Failed(_) = s.pack { s.pack = Pack::None });
     SHEET.with(|s| *s.borrow_mut() = Some(Sheet { create: create_button, tabs, body, name, find, packs, list: RefCell::new(None) }));
@@ -90,7 +93,7 @@ fn create() {
     let i = Instance::new(&name, &v, LOADER.get());
     finish(i.clone());
     // Only if it was really made.
-    if FAST.get() && i.loader != Loader::None && app().instance().is_some_and(|x| x.id == i.id) { jobs::boost(&app().shared, i); }
+    if FAST.get() && i.loader != Loader::None && app().instance().is_some_and(|x| x.id == i.id) { jobs::boost(&app().shared, i, PICKS.get()); }
 }
 pub fn finish(i: Instance) {
     if let Err(e) = std::fs::create_dir_all(i.dir()) { return app().fail(&format!("Couldn't create the instance: {e}")); }
@@ -192,9 +195,20 @@ fn custom(s: &Sheet, offset: f64) {
     if on { icon(&tick, rect(0., 0., 22., 22.), "checkmark", 12., &ink()); }
     row.addSubview(&tick);
     label(&row, rect(42., 4., 290., 18.), "Fast Mod", &font(14., medium()), &white(if can { 1. } else { 0.45 }));
-    label(&row, rect(42., 23., 300., 16.), if can { boost::NOTE } else { "Needs Fabric or NeoForge" }, &font(12., regular()), &white(if can { 0.65 } else { 0.4 }));
+    label(&row, rect(42., 23., 226., 16.), &if can { boost::note(PICKS.get()) } else { "Needs Fabric or NeoForge".into() }, &font(12., regular()), &white(if can { 0.65 } else { 0.4 }));
     let p = press(&row, "Fast Mod", move || if can { FAST.set(!FAST.get()); app().redraw(); });
     announce(&p, unsafe { NSAccessibilityCheckBoxRole }, on);
+    if can {
+        // Lies on top of the row, so it doesn't tick the box as well.
+        let pick = flipped(rect(268., 0., 78., 44.));
+        label(&pick, rect(0., 13., 66., 18.), "Choose", &font(14., medium()), &amber()).setAlignment(NSTextAlignment::Right);
+        press(&pick, "Choose speed mods", move || app().pick_mods("Fast Mod", &boost::question(None, loader), "Done", PICKS.get(), |p| {
+            PICKS.set(p);
+            FAST.set(true);
+            app().redraw();
+        }));
+        row.addSubview(&pick);
+    }
     s.body.addSubview(&row);
 
     let section = |y: f64, title: &str, rows: Vec<(&str, bool, Box<dyn Fn()>)>| {

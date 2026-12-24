@@ -28,7 +28,7 @@ body:
     id: glint
     attributes:
       label: Glint version
-      options: [0.1.5, 0.1.4, 0.1.3, 0.1.2, 0.1.1, 0.1.0, Newer than these]
+      options: [0.1.6 pre-release, 0.1.5, 0.1.4, 0.1.3, 0.1.2, 0.1.1, 0.1.0, Newer than these]
       default: 0
     validations:
       required: true
@@ -58,6 +58,8 @@ body:
         - label: "11. Delete: the instance's folder is in the Trash or Recycle Bin"
         - label: "12. Easter eggs: creeper with sound, dizzy, death and party"
         - label: "13. Fast Mod or Boost FPS: the mods were added and the game started"
+        - label: "14. Mod choice (0.1.6): the unticked mods weren't added"
+        - label: "15. Accessibility (0.1.6): both switches do what they say"
   - type: checkboxes
     id: failed
     attributes:
@@ -76,6 +78,8 @@ body:
         - label: "11. Delete: the instance's folder is in the Trash or Recycle Bin"
         - label: "12. Easter eggs: creeper with sound, dizzy, death and party"
         - label: "13. Fast Mod or Boost FPS: the mods were added and the game started"
+        - label: "14. Mod choice (0.1.6): the unticked mods weren't added"
+        - label: "15. Accessibility (0.1.6): both switches do what they say"
   - type: textarea
     id: problems
     attributes:

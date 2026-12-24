@@ -98,6 +98,9 @@ pub struct Config {
     pub hide_while_playing: bool,
     /// Install the Java a version needs without asking first.
     pub auto_java: bool,
+    /// Less flashing and motion, here and in Minecraft.
+    pub calm: bool,
+    pub contrast: bool,
     pub client_id: String,
     pub accounts: Vec<Account>,
     pub active: usize,
@@ -131,6 +134,8 @@ impl Default for Config {
             memory_mb: (system_memory_mb() / 4).clamp(2048, 4096),
             hide_while_playing: true,
             auto_java: false,
+            calm: false,
+            contrast: false,
             client_id: String::new(),
             accounts: vec![],
             active: 0,

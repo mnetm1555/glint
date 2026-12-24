@@ -7,7 +7,7 @@ You need a 64-bit Intel or AMD computer and about 2 GB of free space. Fedora 45 
 Open a terminal in the folder with the file and run:
 
 ```bash
-sudo dnf install ./glint-launcher-0.1.5-1.x86_64.rpm
+sudo dnf install ./glint-launcher-*.x86_64.rpm
 ```
 
 Use this command instead of double-clicking the file. The package isn't signed, and dnf may say it skipped the OpenPGP check. Then open Glint from the app menu.
@@ -34,6 +34,8 @@ Pick any you like, in any order.
 11. **Delete:** delete an instance you made for testing. Its folder should be in the Trash.
 12. **Easter eggs:** on the main screen, click the player 10 times quickly. You should hear a hiss and a boom. Then shake the mouse fast from side to side until the player pukes. Do that three times in a row and press Respawn on the death screen. Last, press ↑ ↑ ↓ ↓ ← → ← → B A.
 13. **More FPS:** in a world, press F3 and note the FPS. Quit, turn on Boost FPS in Settings, press Add, and compare in the same spot. New instances have a Fast Mod box for the same mods.
+14. **Mod choice (0.1.6):** make an instance, press Choose next to Fast Mod, untick two mods and press Create. Under Mods, Installed, those two should be missing.
+15. **Accessibility (0.1.6):** open Settings, Accessibility, and turn both switches on. Panels should turn solid, and clicking the player 10 times should do nothing. If you play a world, check that Hide Lightning Flashes is on in Minecraft's accessibility settings.
 
 Skip Microsoft sign-in, because the app ID it needs isn't set up yet.
 

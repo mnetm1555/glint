@@ -1,4 +1,5 @@
 //! Thin helpers over AppKit, so the panels read like layouts.
+use crate::access;
 use block2::RcBlock;
 use objc2::{DefinedClass, Message, MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::AnyObject, sel};
 use objc2_app_kit::*;
@@ -9,7 +10,10 @@ use objc2_quartz_core::*;
 
 pub fn mtm() -> MainThreadMarker { MainThreadMarker::new().expect("interface code runs on the main thread") }
 pub fn rect(x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat) -> CGRect { CGRect::new(CGPoint::new(x, y), CGSize::new(w, h)) }
-pub fn rgba(r: f64, g: f64, b: f64, a: f64) -> Retained<NSColor> { NSColor::colorWithSRGBRed_green_blue_alpha(r, g, b, a) }
+pub fn rgba(r: f64, g: f64, b: f64, a: f64) -> Retained<NSColor> {
+    let a = if (r, g, b) == (1., 1., 1.) { access::white(a) } else if access::contrast() && r > 0. && r < 0.2 && a > 0.3 { 1. } else { a };
+    NSColor::colorWithSRGBRed_green_blue_alpha(r, g, b, a)
+}
 pub fn amber() -> Retained<NSColor> { rgba(1.0, 0.70, 0.30, 1.0) }
 pub fn ink() -> Retained<NSColor> { rgba(0.17, 0.09, 0.02, 1.0) }
 
@@ -120,7 +124,7 @@ impl Animated for NSView {
     fn animator_frame(&self, f: CGRect) { unsafe { let a: Retained<NSView> = msg_send![self, animator]; a.setFrame(f); } }
     fn animator_alpha(&self, v: f64) { unsafe { let a: Retained<NSView> = msg_send![self, animator]; a.setAlphaValue(v); } }
 }
-pub fn reduce_motion() -> bool { NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion() }
+pub fn reduce_motion() -> bool { access::calm() }
 /// iOS-style settle: quick start, long soft landing.
 pub fn animate(seconds: f64, f: impl Fn()) { animate_then(seconds, f, || {}) }
 pub fn animate_then(seconds: f64, f: impl Fn(), done: impl Fn() + 'static) {
@@ -133,6 +137,18 @@ pub fn animate_then(seconds: f64, f: impl Fn(), done: impl Fn() + 'static) {
     let done = RcBlock::new(done);
     NSAnimationContext::runAnimationGroup_completionHandler(&block, Some(&done));
 }
+
+thread_local!(static FROSTED: std::cell::RefCell<Vec<objc2::rc::Weak<Flipped>>> = const { std::cell::RefCell::new(vec![]) });
+fn solid(v: &NSView) {
+    fill(v, &rgba(0.11, 0.11, 0.12, if access::contrast() { 1. } else { 0. }), 0.);
+    // The blur around it has the round corners, so the edge goes there.
+    if let Some(l) = unsafe { v.superview() }.and_then(|s| s.layer()) {
+        l.setBorderWidth(if access::contrast() { 1. } else { 0. });
+        l.setBorderColor(Some(&rgba(0.6, 0.6, 0.6, 1.).CGColor()));
+    }
+}
+/// Makes every bar solid or see-through again after the contrast changed. Panels are built anew.
+pub fn restyle() { FROSTED.with(|f| for v in f.borrow().iter().filter_map(|w| w.load()) { solid(&v); }); }
 
 /// Frosted blur, the iOS 16 to 18 background for bars and sheets.
 pub fn frosted(frame: CGRect, radius: CGFloat) -> (Retained<NSVisualEffectView>, Retained<Flipped>) {
@@ -149,6 +165,8 @@ pub fn frosted(frame: CGRect, radius: CGFloat) -> (Retained<NSVisualEffectView>,
     let content = flipped(rect(0., 0., frame.size.width, frame.size.height));
     content.setAutoresizingMask(NSAutoresizingMaskOptions::ViewWidthSizable | NSAutoresizingMaskOptions::ViewHeightSizable);
     v.addSubview(&content);
+    solid(&content);
+    FROSTED.with(|f| { let mut f = f.borrow_mut(); f.retain(|w| w.load().is_some()); f.push(objc2::rc::Weak::from_retained(&content)); });
     (v, content)
 }
 

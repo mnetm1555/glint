@@ -1,5 +1,5 @@
 use super::{Panel, app, file_url, skin_for, widgets::*};
-use crate::{core::{auth, boost, config::{self, Account, Instance, Kind, Loader}, install}, jobs::{self, Login}};
+use crate::{access, core::{auth, boost, config::{self, Account, Instance, Kind, Loader}, install}, jobs::{self, Login}};
 use objc2::rc::Retained;
 use objc2_app_kit::*;
 use objc2_foundation::*;
@@ -14,7 +14,7 @@ pub struct Open {
 fn white(a: f64) -> Retained<NSColor> { rgba(1., 1., 1., a) }
 
 pub fn build(kind: Panel) -> Open {
-    match kind { Panel::Instances => instances(), Panel::Accounts => accounts(), Panel::Settings => settings(), Panel::Mods => super::mods::build(), Panel::New => super::create::build() }
+    match kind { Panel::Instances => instances(), Panel::Accounts => accounts(), Panel::Settings => settings(), Panel::Access => access_panel(), Panel::Mods => super::mods::build(), Panel::New => super::create::build() }
 }
 
 // ---- Instances
@@ -70,6 +70,7 @@ fn instances() -> Open {
 
 fn confirm_delete(i: &Instance) {
     if app().shared.lock().unwrap().status.busy() { return app().fail("Close Minecraft before deleting an instance"); }
+    if jobs::is_boosting(&app().shared, i) { return app().notice("Adding speed mods", "Wait a few seconds, then delete it."); }
     let gone = i.clone();
     app().alert(&format!("Delete {}?", i.name), "Its worlds and mods move to the Trash.", "Delete", move || {
         let dir = gone.dir();
@@ -192,7 +193,7 @@ fn toggle_boost(on: bool) {
 }
 
 fn settings() -> Open {
-    let (w, h) = (336., 458.);
+    let (w, h) = (336., 476.);
     let (view, c) = frosted(rect(0., 0., w, h), 20.);
     let cfg = app().cfg.borrow().clone();
     let mut handlers = vec![];
@@ -230,7 +231,7 @@ fn settings() -> Open {
     hairline(&toggles, 14., 92., w - 38.);
     label(&toggles, rect(14., 106., 150., 18.), "Boost FPS", &font(14., medium()), &white(1.));
     if let Some(i) = app().instance() {
-        if app().shared.lock().unwrap().mods.boosting.as_ref() == Some(&i.id) {
+        if jobs::is_boosting(&app().shared, &i) {
             label(&toggles, rect(w - 24. - 114., 106., 100., 18.), "Adding", &font(14., regular()), &white(0.6)).setAlignment(NSTextAlignment::Right);
         } else {
             let on = boost::is_on(&i);
@@ -238,18 +239,19 @@ fn settings() -> Open {
         }
     }
 
-    let links = card(&c, rect(12., 248., w - 24., 126.));
+    let links = card(&c, rect(12., 248., w - 24., 144.));
     let link = |i: f64, title: &str, symbol: &str, go: fn()| {
-        let row = flipped(rect(0., i * 42., w - 24., 42.));
-        icon(&row, rect(10., 9., 24., 24.), symbol, 13., &white(0.8));
-        label(&row, rect(42., 12., 220., 18.), title, &font(14., medium()), &white(1.));
+        let row = flipped(rect(0., i * 36., w - 24., 36.));
+        icon(&row, rect(10., 6., 24., 24.), symbol, 13., &white(0.8));
+        label(&row, rect(42., 9., 220., 18.), title, &font(14., medium()), &white(1.));
         press(&row, title, go);
         links.addSubview(&row);
-        if i > 0. { hairline(&links, 42., i * 42., w - 66.); }
+        if i > 0. { hairline(&links, 42., i * 36., w - 66.); }
     };
-    link(0., "Open mods folder", "puzzlepiece.extension", || if let Some(i) = app().instance() { open(i.mods()) });
-    link(1., "Open game folder", "folder", || if let Some(i) = app().instance() { open(i.dir()) });
-    link(2., "Repair and update this instance", "arrow.clockwise", || {
+    link(0., "Accessibility", "accessibility", || app().show(Some(Panel::Access)));
+    link(1., "Open mods folder", "puzzlepiece.extension", || if let Some(i) = app().instance() { open(i.mods()) });
+    link(2., "Open game folder", "folder", || if let Some(i) = app().instance() { open(i.dir()) });
+    link(3., "Repair and update this instance", "arrow.clockwise", || {
         if app().shared.lock().unwrap().status.busy() { return; }
         if let Some(i) = app().instance() {
             install::forget(&i);
@@ -258,14 +260,41 @@ fn settings() -> Open {
         }
     });
 
-    label(&c, rect(26., 386., 200., 16.), "Microsoft client ID", &font(12., medium()), &white(0.7));
-    let id = field(&c, rect(16., 408., w - 32., 34.), "Microsoft client ID", false);
+    label(&c, rect(26., 404., 200., 16.), "Microsoft client ID", &font(12., medium()), &white(0.7));
+    let id = field(&c, rect(16., 426., w - 32., 34.), "Microsoft client ID", false);
     id.setStringValue(&NSString::from_str(&cfg.client_id));
     id.setPlaceholderString(Some(&NSString::from_str("Paste from Azure")));
     id.setFont(Some(&font(12., regular())));
     let f = id.clone();
     id.on_type(move || { app().cfg.borrow_mut().client_id = f.stringValue().to_string().trim().into(); app().save(); });
     Open { kind: Panel::Settings, view, _handlers: handlers }
+}
+
+fn access_panel() -> Open {
+    let (w, h) = (336., 262.);
+    let (view, c) = frosted(rect(0., 0., w, h), 20.);
+    let cfg = app().cfg.borrow().clone();
+    label(&c, rect(0., 16., w, 22.), "Accessibility", &font(16., semibold()), &white(1.)).setAlignment(NSTextAlignment::Center);
+    let back = flipped(rect(12., 10., 70., 34.));
+    label(&back, rect(6., 7., 60., 20.), "Back", &font(15., regular()), &amber());
+    press(&back, "Back to Settings", || app().show(Some(Panel::Settings)));
+    c.addSubview(&back);
+    let rows = card(&c, rect(12., 52., w - 24., 198.));
+    let row = |y: f64, title: &str, about: &str, on: bool, system: bool, set: fn(&mut config::Config, bool)| {
+        label(&rows, rect(14., y + 14., 226., 18.), title, &font(14., medium()), &white(1.));
+        paragraph(&rows, rect(14., y + 42., w - 52., 50.), if system { "On, because your Mac's settings ask for it." } else { about }, 12., &white(0.7));
+        if system { label(&rows, rect(w - 24. - 114., y + 14., 100., 18.), "On", &font(14., regular()), &white(0.6)).setAlignment(NSTextAlignment::Right); return; }
+        super::widgets::toggle(&rows, w - 24. - 12. - 51., y + 7.5, title, on, move |on| {
+            { let mut c = app().cfg.borrow_mut(); set(&mut c, on); access::choose(c.calm, c.contrast); }
+            app().save();
+            restyle();
+            app().redraw();
+        });
+    };
+    row(0., "Reduce flashing and motion", access::CALM_NOTE, cfg.calm, access::system_calm() && !cfg.calm, |c, v| c.calm = v);
+    hairline(&rows, 14., 110., w - 38.);
+    row(112., "Higher contrast", access::CONTRAST_NOTE, cfg.contrast, access::system_contrast() && !cfg.contrast, |c, v| c.contrast = v);
+    Open { kind: Panel::Access, view, _handlers: vec![] }
 }
 
 fn open(p: std::path::PathBuf) {

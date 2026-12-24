@@ -1,6 +1,6 @@
 //! The panels that open over the player: instances, accounts, settings, mods and New Instance.
 use super::{Alert, Glint, Panel, open_with_desktop, draw::*};
-use crate::{core::{auth, boost, config::{self, Account, Instance, Kind, Loader}, install, mods::{self, Hit, Manual}}, jobs::{self, Find, Login, ModStatus, Pack, PackFrom, Results, Shared}};
+use crate::{access, core::{auth, boost, config::{self, Account, Instance, Kind, Loader}, install, mods::{self, Hit, Manual}}, jobs::{self, Find, Login, ModStatus, Pack, PackFrom, Results, Shared}};
 use eframe::egui::{self, Align, Color32, ColorImage, Rect, Sense, TextureOptions, Ui, pos2, vec2};
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -22,6 +22,8 @@ pub struct Form {
     loader: Loader,
     /// Whether the new instance gets the speed mods.
     fast: bool,
+    /// Which speed mods it gets.
+    picks: boost::Picks,
     chosen: Option<String>,
     /// Panels size themselves to what they showed last.
     accounts_height: f32,
@@ -29,13 +31,17 @@ pub struct Form {
 impl Default for Form {
     fn default() -> Self {
         Self { mod_tab: 0, mod_search: String::new(), notice: None, player: String::new(), player_error: None, new_tab: 0, name: String::new(),
-            find: String::new(), pack_search: String::new(), kinds: [true, false, false, false], loader: Loader::Fabric, fast: false, chosen: None, accounts_height: 200. }
+            find: String::new(), pack_search: String::new(), kinds: [true, false, false, false], loader: Loader::Fabric, fast: false, picks: boost::ALL, chosen: None, accounts_height: 200. }
     }
 }
 impl Form {
+    pub fn loader(&self) -> Loader { self.loader }
+    /// Takes over the ticked mods, which also ticks Fast Mod.
+    pub fn pick(&mut self, p: boost::Picks) { (self.picks, self.fast) = (p, true); }
     pub fn start(&mut self, s: &Shared) {
         self.new_tab = 0;
         self.fast = false;
+        self.picks = boost::ALL;
         self.chosen = None;
         self.name.clear();
         self.find.clear();
@@ -63,7 +69,8 @@ impl Glint {
         let rows = (self.cfg.instances.len() as f32 * 56.).clamp(56., 336.);
         let r = match kind {
             Panel::Instances => at(x, above(rows + 74.), 336., rows + 74.),
-            Panel::Settings => at(all.width() - x - 336., above(458.), 336., 458.),
+            Panel::Settings => at(all.width() - x - 336., above(476.), 336., 476.),
+            Panel::Access => at(all.width() - x - 336., above(262.), 336., 262.),
             Panel::Accounts => at(all.width() - 316., 64., 300., self.form.accounts_height),
             Panel::Mods | Panel::New => at(((all.width() - SHEET.x) / 2.).round(), above(SHEET.y), SHEET.x, SHEET.y),
         };
@@ -74,6 +81,7 @@ impl Glint {
             Panel::Instances => self.instances(ui, r, rows),
             Panel::Accounts => self.accounts(ui, r),
             Panel::Settings => self.settings(ui, r),
+            Panel::Access => self.access(ui, r),
             Panel::Mods => self.mods(ui, r),
             Panel::New => self.new_instance(ui, r),
         }
@@ -101,7 +109,9 @@ impl Glint {
             let dots = pos2(row.right() - 60., row.center().y);
             if icon_button(ui, dots, Icon::Dots, 18., white(0.75), &format!("More for {} {}", i.name, i.id)).clicked() { self.menu = Some((dots + vec2(-18., 20.), i.clone())); }
             if icon_button(ui, pos2(row.right() - 22., row.center().y), Icon::Trash, 15., white(0.55), &format!("Delete {} {}", i.name, i.id)).clicked() {
-                if self.status.busy() { self.fail("Close Minecraft before deleting an instance"); } else { self.alert = Some(Alert::DeleteInstance(i.clone())); }
+                if self.status.busy() { self.fail("Close Minecraft before deleting an instance"); }
+                else if jobs::is_boosting(&self.shared, i) { self.alert = Some(Alert::Notice("Adding speed mods".into(), "Wait a few seconds, then delete it.".into())); }
+                else { self.alert = Some(Alert::DeleteInstance(i.clone())); }
             }
             if n > 0 { hairline(ui, row.left() + 14., row.top(), row.width() - 14.); }
         });
@@ -183,7 +193,7 @@ impl Glint {
         self.stale = true;
         if self.status.busy() { self.alert = Some(Alert::Notice("Minecraft is busy".into(), "Close the game first, then try again.".into())); }
         else if inst.loader == Loader::None { self.alert = Some(Alert::Notice("No mod loader".into(), format!("{} can't run mods. Press the puzzle button to add Fabric first.", inst.name))); }
-        else if !self.seen.boost { self.settle(); self.alert = Some(Alert::Boost(self.instance().unwrap_or(inst))); }
+        else if !self.seen.boost { self.settle(); let i = self.instance().unwrap_or(inst); let p = boost::picks(&i); self.alert = Some(Alert::Boost(Some(i), p)); }
         else if let Err(e) = boost::turn_off(&inst) { self.alert = Some(Alert::Notice("Couldn't turn it off".into(), e)); }
     }
     fn settings(&mut self, ui: &mut Ui, r: Rect) {
@@ -224,29 +234,52 @@ impl Glint {
             else if toggle(ui, pos2(l + w - 63., t + 199.5), "Boost FPS", self.seen.boost) { self.toggle_boost(inst); }
         }
 
-        card(ui, at(l, t + 248., w, 126.));
-        for (i, (name, symbol)) in [("Open mods folder", Icon::Puzzle), ("Open game folder", Icon::Folder), ("Repair and update this instance", Icon::Refresh)].into_iter().enumerate() {
-            let row = at(l, t + 248. + i as f32 * 42., w, 42.);
+        card(ui, at(l, t + 248., w, 144.));
+        for (i, (name, symbol)) in [("Accessibility", Icon::Access), ("Open mods folder", Icon::Puzzle), ("Open game folder", Icon::Folder), ("Repair and update this instance", Icon::Refresh)].into_iter().enumerate() {
+            let row = at(l, t + 248. + i as f32 * 36., w, 36.);
             let res = press(ui, row, name);
             icon(ui, pos2(l + 22., row.center().y), symbol, 16., white(0.8));
-            text(ui, at(l + 42., row.top(), 240., 42.), name, Weight::Medium.size(14.), white(1.), Align::Min);
+            text(ui, at(l + 42., row.top(), 240., 36.), name, Weight::Medium.size(14.), white(1.), Align::Min);
             if i > 0 { hairline(ui, l + 42., row.top(), w - 42.); }
+            if i == 0 { if res.clicked() { self.show(Some(Panel::Access)); } continue; }
             let Some(inst) = self.instance().filter(|_| res.clicked()) else { continue };
             match i {
-                2 => if !self.status.busy() { install::forget(&inst); self.changed(); self.show(None); },
+                3 => if !self.status.busy() { install::forget(&inst); self.changed(); self.show(None); },
                 _ => {
-                    let dir = if i == 0 { inst.mods() } else { inst.dir() };
+                    let dir = if i == 1 { inst.mods() } else { inst.dir() };
                     let _ = std::fs::create_dir_all(&dir);
                     open_with_desktop(dir);
                 }
             }
         }
-        text(ui, at(l + 14., t + 385., 200., 18.), "Microsoft client ID", Weight::Medium.size(12.), white(0.7), Align::Min);
-        let res = field(ui, at(l + 4., t + 408., w - 8., 34.), &mut self.cfg.client_id, "Paste from Azure", false);
+        text(ui, at(l + 14., t + 403., 200., 18.), "Microsoft client ID", Weight::Medium.size(12.), white(0.7), Align::Min);
+        let res = field(ui, at(l + 4., t + 426., w - 8., 34.), &mut self.cfg.client_id, "Paste from Azure", false);
         if res.changed() { self.cfg.client_id = self.cfg.client_id.trim().into(); self.save(); }
     }
 
     // ---- Mods
+
+    fn access(&mut self, ui: &mut Ui, r: Rect) {
+        let (l, t, w) = (r.left() + 12., r.top(), r.width() - 24.);
+        text(ui, at(r.left(), t + 16., r.width(), 22.), "Accessibility", Weight::Semibold.size(16.), white(1.), Align::Center);
+        let back = at(l, t + 10., 70., 34.);
+        if press(ui, back, "Back to Settings").clicked() { return self.show(Some(Panel::Settings)); }
+        text(ui, back.translate(vec2(6., 0.)), "Back", Weight::Regular.size(15.), AMBER, Align::Min);
+        card(ui, at(l, t + 52., w, 198.));
+        let rows = [("Reduce flashing and motion", access::CALM_NOTE, self.cfg.calm, access::system_calm()), ("Higher contrast", access::CONTRAST_NOTE, self.cfg.contrast, access::system_contrast())];
+        for (i, (name, about, on, system)) in rows.into_iter().enumerate() {
+            let (y, system) = (t + 52. + i as f32 * 112., system && !on);
+            if i > 0 { hairline(ui, l + 14., y - 2., w - 14.); }
+            text(ui, at(l + 14., y, 226., 46.), name, Weight::Medium.size(14.), white(1.), Align::Min);
+            paragraph(ui, at(l + 14., y + 42., w - 28., 60.), if system { "On, because your system's settings ask for it." } else { about }, 12., white(0.7), Align::Min);
+            if system { text(ui, at(l + w - 114., y, 100., 46.), "On", Weight::Regular.size(14.), white(0.6), Align::Max); continue; }
+            if toggle(ui, pos2(l + w - 63., y + 7.5), name, on) {
+                if i == 0 { self.cfg.calm = !on } else { self.cfg.contrast = !on }
+                access::choose(self.cfg.calm, self.cfg.contrast);
+                self.save();
+            }
+        }
+    }
 
     fn mods(&mut self, ui: &mut Ui, r: Rect) {
         let (l, t, w) = (r.left(), r.top(), r.width());
@@ -378,7 +411,7 @@ impl Glint {
                     let fast = self.form.fast && i.loader != Loader::None;
                     self.finish(i.clone());
                     // Only if it was really made.
-                    if fast && self.instance().is_some_and(|x| x.id == i.id) { jobs::boost(&self.shared, i); }
+                    if fast && self.instance().is_some_and(|x| x.id == i.id) { jobs::boost(&self.shared, i, self.form.picks); }
                 }
             }
             1 => self.packs(ui, body, failed),
@@ -425,12 +458,15 @@ impl Glint {
         let can = self.form.loader != Loader::None;
         let on = self.form.fast && can;
         let row = at(l + 12., b.bottom() - 54., 346., 44.);
-        if press(ui, row, "Fast Mod").clicked() && can { self.form.fast = !on; }
-        let tick = at(row.left() + 8., row.top() + 11., 22., 22.);
-        ui.painter().rect_filled(tick, 6, if on { AMBER } else { white(0.16) });
-        if on { icon(ui, tick.center(), Icon::Check, 14., INK); }
+        if tick_box(ui, pos2(row.left() + 8., row.top() + 11.), row, "Fast Mod", on) && can { self.form.fast = !on; }
+        if can {
+            // Added after the row, so a click on it doesn't tick the box as well.
+            let b = at(row.right() - 78., row.top(), 78., 44.);
+            if press(ui, b, "Choose speed mods").clicked() { self.alert = Some(Alert::Boost(None, self.form.picks)); }
+            text(ui, at(b.left(), b.top(), 66., 44.), "Choose", Weight::Medium.size(14.), AMBER, Align::Max);
+        }
         text(ui, at(row.left() + 42., row.top() + 3., 290., 20.), "Fast Mod", Weight::Medium.size(14.), white(if can { 1. } else { 0.45 }), Align::Min);
-        text(ui, at(row.left() + 42., row.top() + 22., 300., 18.), if can { boost::NOTE } else { "Needs Fabric or NeoForge" }, Weight::Regular.size(12.), white(if can { 0.65 } else { 0.4 }), Align::Min);
+        text(ui, at(row.left() + 42., row.top() + 22., 226., 18.), &if can { boost::note(self.form.picks) } else { "Needs Fabric or NeoForge".into() }, Weight::Regular.size(12.), white(if can { 0.65 } else { 0.4 }), Align::Min);
 
         let section = |ui: &Ui, y: f32, title: &str, rows: &[(&str, bool)]| {
             text(ui, at(l + 384., t + y, 170., 16.), title, Weight::Regular.size(12.), white(0.6), Align::Min);

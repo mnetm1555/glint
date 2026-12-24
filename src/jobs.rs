@@ -2,6 +2,9 @@
 use crate::core::{Result, auth::{self, DeviceCode}, boost, config::{Account, Config, Instance, Kind}, install, launch, meta::Catalog, mods::{self, Hit, Manual}, packs, net::{CANCELLED, Progress}, paths};
 use std::{collections::HashMap, io::{Read, Seek, SeekFrom}, sync::{Arc, Mutex, atomic::Ordering::Relaxed}, thread, time::Duration};
 
+/// What the heart button says until there is a page to open.
+pub const DONATE: (&str, &str) = ("Coming soon", "There's no way to donate yet. Thank you for wanting to!");
+
 #[derive(Clone, PartialEq, Debug, Default)]
 pub enum Status { #[default] Idle, Preparing, Installing, Starting, Playing, Failed(String) }
 impl Status {
@@ -23,10 +26,10 @@ pub struct Mods {
     /// Keyed by instance and mod.
     pub status: HashMap<(String, String), ModStatus>,
     search: u64,
-    /// The instance Boost FPS is adding mods to.
-    pub boosting: Option<String>,
-    /// Title and message to show once it is done.
-    pub boosted: Option<(String, String)>,
+    /// The instances speed mods are being added to.
+    pub boosting: Vec<String>,
+    /// Titles and messages still to be shown, one per finished instance.
+    pub boosted: Vec<(String, String)>,
 }
 
 /// A modpack being turned into an instance.
@@ -217,14 +220,20 @@ pub fn install_mod(s: &Shared, hit: Hit, inst: Instance) {
     });
 }
 
-/// Adds the speed mods. Ask first: this downloads files.
-pub fn boost(s: &Shared, inst: Instance) {
-    if s.lock().unwrap().mods.boosting.is_some() { return; }
-    update(s, |s| s.mods.boosting = Some(inst.id.clone()));
+pub fn is_boosting(s: &Shared, i: &Instance) -> bool { s.lock().unwrap().mods.boosting.contains(&i.id) }
+/// The next message about speed mods. Call it only when nothing else is asking the person something.
+pub fn next_boosted(s: &Shared) -> Option<(String, String)> {
+    let mut s = s.lock().unwrap();
+    if s.java_ask.is_some() || s.mods.boosted.is_empty() { None } else { Some(s.mods.boosted.remove(0)) }
+}
+/// Adds the ticked speed mods. Ask first: this downloads files.
+pub fn boost(s: &Shared, inst: Instance, picks: boost::Picks) {
+    if !boost::any(picks) || is_boosting(s, &inst) { return; }
+    update(s, |s| s.mods.boosting.push(inst.id.clone()));
     let s = s.clone();
     thread::spawn(move || {
-        let done = boost::turn_on(&inst);
-        update(&s, |s| (s.mods.boosting, s.mods.boosted) = (None, Some(done)));
+        let done = boost::turn_on(&inst, picks);
+        update(&s, |s| { s.mods.boosting.retain(|id| *id != inst.id); s.mods.boosted.push(done); });
     });
 }
 pub enum PackFrom { Modrinth(Hit), File(std::path::PathBuf) }
@@ -241,4 +250,44 @@ pub fn install_pack(s: &Shared, from: PackFrom) {
             Err(e) => Pack::Failed(e),
         });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::config::Loader;
+    /// Needs the internet: GLINT_HOME=/some/empty/folder cargo test two_at_once -- --ignored
+    #[test]
+    #[ignore]
+    fn two_at_once() {
+        let s = Shared::default();
+        let (a, b) = (Instance::new("one", "26.4.1", Loader::Fabric), Instance::new("two", "1.21.1", Loader::NeoForge));
+        boost(&s, a.clone(), [true, false, false, false, true]);
+        boost(&s, b.clone(), [false, true, false, false, false]);
+        boost(&s, b.clone(), boost::ALL); // Already busy, so this one is ignored.
+        assert!(is_boosting(&s, &a) && is_boosting(&s, &b));
+        while !s.lock().unwrap().mods.boosting.is_empty() { thread::sleep(Duration::from_millis(100)); }
+        let count = |i: &Instance| mods::local(i).iter().filter(|m| m.enabled).map(|m| m.title.clone()).collect::<Vec<_>>();
+        println!("{:?} {:?}", count(&a), count(&b));
+        assert!(count(&a).len() >= 2 && count(&b).len() == 1);
+        assert!(next_boosted(&s).is_some() && next_boosted(&s).is_some() && next_boosted(&s).is_none());
+        // Another choice: Sodium goes off, ImmediatelyFast stays, Lithium is new.
+        boost::turn_off(&a).unwrap();
+        assert!(!boost::is_on(&a));
+        assert_eq!(boost::picks(&a), [true, false, false, false, true]);
+        boost::turn_on(&a, [false, true, false, false, true]);
+        let now = count(&a);
+        println!("{now:?}");
+        assert!(now.iter().any(|t| t == "Lithium") && now.iter().any(|t| t == "ImmediatelyFast") && !now.iter().any(|t| t == "Sodium"));
+        // Someone's own copy of a mod is left alone when it isn't ticked.
+        let own = mods::local(&b)[0].file.clone();
+        let c = Instance::new("three", "1.21.1", Loader::NeoForge);
+        std::fs::create_dir_all(c.mods()).unwrap();
+        std::fs::copy(&own, c.mods().join("mine.jar")).unwrap();
+        boost::turn_on(&c, [false, false, true, false, false]);
+        assert!(c.mods().join("mine.jar").exists() && count(&c).len() == 2);
+        boost::turn_on(&c, [false, true, true, false, false]);
+        boost::turn_off(&c).unwrap();
+        assert!(c.mods().join("mine.jar").exists() && count(&c).len() == 1);
+    }
 }
