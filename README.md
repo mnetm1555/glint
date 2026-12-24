@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/glint.png" width="96" alt=""></p>
 <h1 align="center">Glint</h1>
 <p align="center">A small Minecraft launcher for macOS, Windows and Fedora.<br>One player, one version number, one Play button.</p>
-<p align="center"><a href="https://github.com/mnetm1555/glint/releases/latest"><b>Download 0.1.5</b></a> · <a href="https://github.com/mnetm1555/glint/releases/tag/v0.1.6">Try 0.1.6 early</a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="https://github.com/mnetm1555/glint/discussions">Ideas</a></p>
+<p align="center"><a href="#download"><b>Download 0.1.6 (pre-release)</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="https://github.com/mnetm1555/glint/discussions">Ideas</a></p>
 
 ![Glint's main screen](docs/images/home.jpg)
 
@@ -15,13 +15,13 @@ You make an **instance** for each way you like to play. One might be plain 26.4.
 
 The puzzle button searches Modrinth, but only for mods that fit the instance you have selected. Press Get on Mod Menu and Fabric API comes with it, because Mod Menu needs it. Now and then a file can't be downloaded; Glint then shows the link to its page, and an Add File button for when you've fetched it yourself. Modpacks come from the same place, or from a `.mrpack` file you already have.
 
-If your FPS is low, tick **Fast Mod** when you make an instance, or turn on **Boost FPS** in Settings for one you already play. Both offer Sodium, Lithium, FerriteCore, Entity Culling and ImmediatelyFast, and from 0.1.6 you can untick the ones you don't want. Settings asks before it downloads anything, and switching it off again leaves the mods you added yourself alone. How many frames this gains hasn't been measured yet.
+If your FPS is low, tick **Fast Mod** when you make an instance, or turn on **Boost FPS** in Settings for one you already play. Both offer Sodium, Lithium, FerriteCore, Entity Culling and ImmediatelyFast, and you can untick the ones you don't want. Settings asks before it downloads anything, and switching it off again leaves the mods you added yourself alone. How many frames this gains hasn't been measured yet.
 
 ![The Fast Mod box in New Instance, and the question Boost FPS asks first](docs/images/fast-mod.jpg)
 
 Minecraft 1.21.1 needs a different Java from 26.4.1. Glint tells you which one it wants and how big it is, gets it from Mojang if you agree, and keeps it in its own folder, apart from any other Java you have.
 
-From 0.1.6 there is an **Accessibility** page in Settings. One switch turns off flashing and movement in Glint, hides Minecraft's lightning flashes and stops its screen from warping. The other gives you brighter text on solid panels. Both follow your system's own settings as well. The [guide](docs/guide.md#accessibility) has the details, including what Glint can't switch off for you.
+Settings has an **Accessibility** page. One switch turns off flashing and movement in Glint, hides Minecraft's lightning flashes and stops its screen from warping. The other gives you brighter text on solid panels. Both follow your system's own settings as well. The [guide](docs/guide.md#accessibility) has the details, including what Glint can't switch off for you.
 
 ![The Accessibility page, and the list of speed mods in higher contrast](docs/images/accessibility.jpg)
 
@@ -31,13 +31,13 @@ There is also the matter of what happens when you spin the player too fast. That
 
 ## Download
 
-These are the files of 0.1.5, the current release. **0.1.6, "The Big Update", is a [pre-release](https://github.com/mnetm1555/glint/releases/tag/v0.1.6)**: it has the Accessibility page and the mod list described above, but it's new and may have bugs.
+**Every version so far is a pre-release.** Glint works in our tests, but it's a few hours old and not stable enough to call finished. Expect bugs, keep copies of worlds you care about, and please [report what breaks](https://github.com/mnetm1555/glint/issues). Older versions are on the [Releases page](https://github.com/mnetm1555/glint/releases).
 
 | Your computer | File | Opening it the first time |
 | --- | --- | --- |
-| Mac with Apple silicon, macOS 14 or later | [Glint-macOS.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.5/Glint-macOS.zip) | Unzip, drag Glint to Applications and open it. macOS will refuse. Go to System Settings, Privacy & Security, and press Open Anyway. |
-| Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.5/Glint.exe) | Nothing to install. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway. |
-| Fedora on a 64-bit Intel or AMD computer | [glint-launcher-0.1.5-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.5/glint-launcher-0.1.5-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.5-1.x86_64.rpm` |
+| Mac with Apple silicon, macOS 14 or later | [Glint-macOS.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.6/Glint-macOS.zip) | Unzip, drag Glint to Applications and open it. macOS will refuse. Go to System Settings, Privacy & Security, and press Open Anyway. |
+| Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.6/Glint.exe) | Nothing to install. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway. |
+| Fedora on a 64-bit Intel or AMD computer | [glint-launcher-0.1.6-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.6/glint-launcher-0.1.6-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.6-1.x86_64.rpm` |
 
 On a Mac you can also do it in Terminal. Drag Glint to Applications first, then run:
 

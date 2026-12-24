@@ -1,10 +1,10 @@
 # Changes
 
+Every version so far is a pre-release. None of them has been used long enough to call it stable.
+
 0.1.0 to 0.1.5 were made on 24 December 2026 and 0.1.6 the night after. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 wasn't saved at the time. It was recovered afterwards from the record of the edits and is on the `history` branch.
 
 ## 0.1.6 "The Big Update"
-
-A pre-release: it works in our tests, but nobody has used it for long, and it hasn't been started on a Windows PC.
 
 - Fast Mod and Boost FPS let you untick the mods you don't want. The choice is remembered for each instance.
 - Settings has an Accessibility page. "Reduce flashing and motion" also hides lightning flashes in Minecraft and stops the screen from warping. "Higher contrast" makes text brighter and panels solid.
