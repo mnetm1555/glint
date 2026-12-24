@@ -1,16 +1,25 @@
 # Easter eggs
 
-Spoilers below.
+This page gives all of them away.
 
-| Easter egg | How to set it off |
-| --- | --- |
-| Creeper | Click the player 10 times quickly. |
-| Dizzy | Spin the player fast, or shake the mouse from side to side. They get sick. Spinning them again cleans it up. |
-| Death | Make them sick three times, each within a minute of the last. Then press Respawn. |
-| Party | Press ↑ ↑ ↓ ↓ ← → ← → B A with no panel open. |
+## Creeper
 
-On a Mac they stay off while Reduce Motion is on. The creeper's flashes stay under three a second, the limit for people with photosensitive epilepsy.
+Click the player 10 times quickly, anywhere on the body. They flash white, hiss, burst into blocks and come back a moment later.
+
+## Dizzy
+
+Drag to spin the player fast, or shake the mouse from side to side. They wobble with stars around their head, and then they're sick. Spinning them again cleans it up.
+
+Do this three times, each within a minute of the last, and they die of it. They turn red, fall over and go up in smoke, and you get "You Died!" with a Respawn button.
+
+![Dying and respawning](images/respawn.jpg)
+
+## Party
+
+With no panel open, press ↑ ↑ ↓ ↓ ← → ← → B A. Shift and Caps Lock don't matter. The player dances while their hoodie changes color.
 
 ![All easter eggs](images/easter-eggs.jpg)
 
-![Dying and respawning](images/respawn.jpg)
+## Flashing and motion
+
+On a Mac, all of this stays off while Reduce Motion is on in the system settings. The creeper flashes fewer than three times a second, the limit recommended for people with photosensitive epilepsy.

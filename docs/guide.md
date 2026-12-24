@@ -1,66 +1,94 @@
 # Guide
 
-How to use Glint, what it does with your files, and where its limits are.
+## First start
+
+Press **Add account** at the top right and type a player name. Minecraft allows 3 to 16 letters, numbers and underscores. Then press **Install and Play**.
+
+Glint asks before it installs Java, and it says how large the download is. After that the button counts up to 100% while Minecraft arrives. Press it again to stop; what has already been downloaded stays, so the next try picks up from there. When the game opens, Glint gets out of the way, and it comes back when you quit. If you'd rather keep it on screen, turn off "Hide while playing" in Settings. On Windows and Fedora the switch is called "Minimize while playing".
 
 ## Instances
 
-Each instance has its own name, Minecraft version, worlds, options and mods. The button left of Play lists them, and "Other Instance" at the bottom of that list adds one:
+The button left of Play shows your instances. The one with the tick is the one Play starts. **Other Instance**, at the bottom of that list, makes a new one in one of three ways.
 
-- **Custom:** pick a version and Fabric, NeoForge or no mod loader. Only versions the loader supports are listed.
-- **Modrinth:** search Fabric and NeoForge modpacks and get one.
-- **Import:** open a `.mrpack` file.
+**Custom** lets you pick a Minecraft version and a mod loader. Choosing a loader shortens the list to the versions it works with, which for NeoForge means 1.20.2 and later. Snapshots, betas and alphas are hidden until you tick them under Show. Leave the name empty and the instance is called after its version.
 
-The ••• button on an instance opens a menu. "Import Mods" adds mod files you already have to that instance.
+**Modrinth** searches modpacks. Only Fabric and NeoForge packs appear.
 
-Deleting an instance moves its folder to the Trash.
+**Import** opens a `.mrpack` file. A pack built for Forge or Quilt is refused with a message, and packs from CurseForge use another format that Glint can't read.
+
+Each instance in the list has a ••• button. It has one entry so far, Import Mods, which copies mod files into that instance even if another one is selected. The trash icon next to it asks first, then moves the whole instance, worlds included, to the Trash or Recycle Bin.
+
+An instance can't change its Minecraft version or switch from Fabric to NeoForge. Make a second one instead.
 
 ## Mods
 
-The puzzle-piece button searches Modrinth for mods that match the selected instance's version and mod loader. Getting a mod also gets the mods it requires. If a file can't be downloaded, Glint shows a link to its page instead; download it there and use "Add File". Files missing from a modpack are listed the same way under Installed.
+The puzzle button opens Mods. **Browse** starts with the most downloaded mods for your version and loader, up to 40 at a time, and narrows down as you type. A tick marks the ones you have.
 
-**Fast Mod** in New Instance, or **Boost FPS** in Settings, adds five speed mods: Sodium, Lithium, FerriteCore, Entity Culling and ImmediatelyFast, plus Fabric API on Fabric. Settings asks before downloading. Mods that are already there are left alone, and turning Boost FPS off disables only the files it added itself. Fabric API stays, because other mods may need it.
+Under **Installed**, the switch turns a mod off without deleting it. This is the quickest way to find out which mod is crashing the game: turn off half of them, start it, and halve again.
 
-![Fast Mod in New Instance, and Boost FPS asking first](images/fast-mod.jpg)
+**Add File** is for mods you downloaded in the browser. Glint looks inside the file and refuses it if it was made for the other loader. It doesn't check the Minecraft version, though, so a mod for 1.20 will be accepted by a 26.4.1 instance and may stop the game from starting.
+
+### Fast Mod and Boost FPS
+
+These are the same five mods with two ways to get them: a box in New Instance, and a switch in Settings for the selected instance.
+
+![The Fast Mod box in New Instance, and the question Boost FPS asks first](images/fast-mod.jpg)
+
+| Mod | What it does |
+| --- | --- |
+| Sodium | Draws the world faster |
+| Lithium | Makes the game's own work lighter, such as mobs and physics |
+| FerriteCore | Uses less memory |
+| Entity Culling | Skips mobs and chests you can't see |
+| ImmediatelyFast | Speeds up drawing text, menus and items |
+
+Fabric instances also get Fabric API, because Entity Culling needs it. If you already have one of the five, Glint keeps your copy. Turning Boost FPS off disables only the files it added, and Fabric API stays, since your other mods may depend on it.
+
+## Memory
+
+A new installation gives Minecraft a quarter of your computer's memory, but at least 2 GB and at most 4. The slider in Settings goes up to three quarters. The rest is left for the system and your other programs. For a large modpack, 2 GB is not much.
 
 ## Java
 
-Minecraft versions need different versions of Java. Glint keeps its own copies from Mojang and asks before installing one. "Don't ask again (install automatically)" installs them automatically from then on, and a switch in Settings turns that off. Java installed elsewhere on the computer isn't used.
+Glint only uses Java from Mojang and ignores whatever else is installed. Every version of Minecraft says which Java it wants, so after a while you may have two or three in Glint's folder.
+
+The question before a new one has three answers. "Don't ask again (install automatically)" can be taken back with a switch in Settings.
 
 ## Accounts
 
-**Offline.** Type a player name in the accounts panel. Offline accounts work in single-player and on servers that allow them. You still need to own Minecraft to play it.
+**Offline** needs only a name. It works in single-player and on servers that allow it, and you still have to own the game.
 
-**Microsoft.** Mojang only lets registered apps sign players in, so you need your own client ID:
+**Microsoft** is written but has never been tried with a real account. Mojang lets only registered apps sign players in, so you need a client ID of your own:
 
 1. In the [Azure portal](https://portal.azure.com), open App registrations and create one for personal Microsoft accounts.
 2. Under Authentication, turn on "Allow public client flows".
-3. Ask Mojang to approve the ID at <https://aka.ms/mce-reviewappid>. Sign-in fails with a message until they do.
-4. Paste the ID into Settings, or build it in with `GLINT_CLIENT_ID=your-id ./bundle.sh`.
+3. Ask Mojang to approve the ID at <https://aka.ms/mce-reviewappid>. Until they do, signing in ends with an error message.
+4. Paste the ID into Settings. If you build Glint yourself, `GLINT_CLIENT_ID=your-id ./bundle.sh` puts it in for good.
 
-You type your password on Microsoft's page in the browser. The resulting token is stored in the macOS keychain, or on Linux in the desktop's password store (GNOME Keyring or KWallet). On Windows it is in a file encrypted for your Windows account.
+You type your password on Microsoft's page in the browser. What Glint gets back is kept in the macOS keychain, in GNOME Keyring or KWallet on Linux, or on Windows in a file that only your Windows account can decrypt.
 
-## Files
+## Your files
 
-Everything is in `~/Library/Application Support/Glint` on a Mac, `~/.local/share/glint` on Linux and `%APPDATA%\Glint` on Windows. Each instance has a folder in `instances`. The first instance, if it was made before Glint had instances, stays in `game`, with its mods in a folder such as `game/mods/26.4.1`. Settings opens the selected instance's folders.
-
-The official launcher's folder is never read or changed.
-
-## Limits
-
-- Minecraft versions before 1.19 run through Rosetta on Apple silicon.
-- The mod loaders are Fabric and NeoForge. Packs that need Forge or Quilt are refused with a message.
-- NeoForge works from Minecraft 1.20.2. New instances get its newest stable build, or the newest beta when there is no stable one. Modpacks get the build they ask for.
-- On Wayland, a program can't bring its own window back, so Glint may stay minimized after the game closes.
-- The Fedora package and `Glint.exe` aren't signed, so Windows may warn before opening it.
-
-## When something goes wrong
-
-| What you see | What to try |
+| System | Folder |
 | --- | --- |
-| Minecraft closes right after starting | Click the message above the buttons to open the log. Turn off the mod you added last under Mods, Installed. |
-| A file is damaged or missing | Settings, then "Repair and update this instance". It checks every file again and keeps your worlds. |
-| A mod can't be downloaded | Open the link Glint shows, download the file there, and use Add File. |
-| The game stutters or runs out of memory | Raise Memory in Settings. 2 GB is little for a modpack. |
-| Your system blocks Glint | The files aren't signed with a paid certificate. The [front page](../README.md#download) says how to open them. |
+| macOS | `~/Library/Application Support/Glint` |
+| Windows | `%APPDATA%\Glint` |
+| Linux | `~/.local/share/glint` |
 
-If that doesn't help, open the Issues tab and fill in the bug form.
+Your first instance lives in `game` inside that folder, with its mods in a folder named after the version, such as `game/mods/26.4.1`. All later ones are in `instances`, each with a `saves` folder for its worlds once you've made one. The rest (`libraries`, `assets`, `java`, `versions`) is downloaded and can be downloaded again. "Open game folder" in Settings takes you to the selected instance.
+
+To back up a world, copy its folder out of `saves` while Minecraft is closed.
+
+Glint never reads or changes the official launcher's folder. Worlds you made there won't show up until you copy them over.
+
+## Problems
+
+| | |
+| --- | --- |
+| Minecraft closes right after starting | A message appears above the buttons. Click it to open the log. If you added a mod last, turn that one off first. |
+| Something is damaged or missing | "Repair and update this instance" in Settings, then Play. Every file is checked, and your worlds aren't touched. |
+| Glint stays minimized after the game, on Fedora | Wayland doesn't let a program bring back its own window. Click Glint in the dock. |
+| Old Minecraft on a Mac | Versions before 1.19 need Rosetta, because Mojang only made them for Intel. They're untested. |
+| NeoForge on the newest Minecraft | There may only be a beta. Glint takes it when there's no stable build, and Repair switches to the stable one later. |
+
+Anything else belongs in the Issues tab.

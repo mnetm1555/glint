@@ -14,15 +14,19 @@ Use this command instead of double-clicking the file. The package isn't signed, 
 
 ## Check these first
 
+These five matter most. If one of them fails, stop and report it.
+
 1. **Window:** Glint opens, the text is sharp, and the player turns when you drag it.
 2. **Account:** click "Add account" and add an offline name.
 3. **Play:** press "Install and Play" and say yes to Java. Minecraft should reach the title screen.
-4. **In a world:** make a single-player world and play for five minutes. Check sound, mouse, full screen and frame rate.
+4. **In a world:** make a single-player world and play for five minutes. Check the sound, the mouse, full screen, and whether it runs smoothly.
 5. **After quitting:** Glint should say "Play" again. It may stay minimized on Wayland.
 
 ## Then these, if you have time
 
-6. **Mods:** click the puzzle button, get Sodium and Mod Menu, and start the game. Both should work.
+Pick any you like, in any order.
+
+6. **Mods:** click the puzzle button, get Sodium and Mod Menu, and start the game. Mod Menu adds a Mods button to the title screen, and Sodium should be in its list.
 7. **Add File:** in the same panel, "Add File" should open your file chooser. Pick a Fabric mod you downloaded.
 8. **NeoForge:** open the button left of Play, choose "Other Instance", pick 1.21.1 and NeoForge, press Create, then play.
 9. **Modpack:** "Other Instance", then Modrinth. Get a small pack and play it.
@@ -31,7 +35,7 @@ Use this command instead of double-clicking the file. The package isn't signed, 
 12. **Easter eggs:** on the main screen, click the player 10 times quickly. You should hear a hiss and a boom. Then shake the mouse fast from side to side until the player pukes. Do that three times in a row and press Respawn on the death screen. Last, press ↑ ↑ ↓ ↓ ← → ← → B A.
 13. **More FPS:** in a world, press F3 and note the FPS. Quit, turn on Boost FPS in Settings, press Add, and compare in the same spot. New instances have a Fast Mod box for the same mods.
 
-Skip Microsoft sign-in. It needs an app ID that isn't set up yet.
+Skip Microsoft sign-in, because the app ID it needs isn't set up yet.
 
 ## Send back
 

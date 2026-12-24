@@ -1,41 +1,69 @@
 # Building Glint
 
-**macOS.** You need Rust and Apple's command line tools.
+You need a recent stable [Rust](https://rustup.rs). Every script puts its result in `dist`.
+
+## On a Mac
+
+Install Apple's command line tools, then:
 
 ```bash
 ./bundle.sh
 ```
 
-This creates `dist/Glint.app`. Drag it to Applications.
+You get `Glint.app`, signed only for your own computer. While you're changing things, `./bundle.sh --quick` compiles faster and gives a slightly larger app.
 
-**Fedora.** `rpm.sh` builds `dist/glint-launcher-<version>-<release>.x86_64.rpm`. The comment at its top lists what it needs and how to run it from a Mac. To install the package:
+## For Windows
+
+`Glint.exe` is built on a Mac or on Linux. That takes [Zig](https://ziglang.org), `cargo-zigbuild` and Rust's Windows files:
 
 ```bash
-sudo dnf install ./glint-launcher-*.rpm
+rustup target add x86_64-pc-windows-gnu
+cargo install cargo-zigbuild
+./windows.sh
 ```
 
-**Windows.** `windows.sh` builds `dist/Glint.exe` on a Mac or Linux computer. The comment at its top lists what it needs. The program runs without installing.
+Zig links the program and also puts in the icon. Without Zig there is no `.exe`.
 
-## Where things are
+## For Fedora
 
-| Path | Contents |
+On Fedora, install `rpm-build` and Zig, add the target `x86_64-unknown-linux-gnu`, and run:
+
+```bash
+./rpm.sh
+sudo dnf install ./dist/glint-launcher-*.rpm
+```
+
+From a Mac it works too, if you have a Fedora machine or container the script can send one command to. The comment at the top of `rpm.sh` names the two settings for that.
+
+All three scripts replace your home folder's path with `/build` in the finished program. Rust otherwise leaves it in there for its error messages, user name included.
+
+## Finding your way around
+
+| Path | |
 | --- | --- |
-| `src/core` | Version lists, downloads, Java, loaders, mods, accounts, starting the game |
-| `src/jobs.rs` | Background work and the state the window reads |
-| `src/ui` | The Mac window and panels |
-| `src/desktop` | The Linux and Windows window and panels |
+| `src/core` | Everything about Minecraft: versions, downloads, Java, loaders, mods, accounts, starting the game |
+| `src/jobs.rs` | Runs that work in the background and holds what the windows show |
+| `src/ui` | The Mac window |
+| `src/desktop` | The Windows and Linux window |
 | `src/skin.rs` | Draws the player |
-| `src/eggs.rs` | Easter eggs |
-| `fedora` | Package recipe, menu entry and app description |
-| `examples/scene.rs` | Renders the backdrop, `assets/valley.jpg` |
-| `examples/icon.rs` | Draws the app icon |
+| `src/eggs.rs` | The easter eggs and their sound |
+| `examples/scene.rs`, `examples/icon.rs` | Render the valley and the app icon |
+| `fedora` | Package recipe, menu entry, app description |
 
-The command line works too: `glint --launch 26.4.1 --name Steve --vanilla`, or `glint --launch --instance "My Pack" --name Steve`.
+If a change should show on all three systems, it has to be made in both `src/ui` and `src/desktop`. Rules and decisions belong in `src/core`, so they're only written once.
+
+## Trying things without the window
+
+```bash
+glint --launch 26.4.1 --name Steve --vanilla
+glint --launch --instance "My Pack" --name Steve
+glint --launch 26.4.1 --install-only
+```
+
+Without `--vanilla` the first one uses Fabric. Set `GLINT_HOME` to an empty folder and Glint keeps everything there, so your own worlds are out of reach while you experiment.
 
 ## Tests
 
-```bash
-cargo test
-```
+`cargo test` runs 31 tests on a Mac in well under a second. Two more are skipped, because they need a real mod or modpack file on your disk.
 
-This runs 31 tests on a Mac. Two more are skipped by default, because they need a real mod or modpack file.
+They won't catch a button that ignores the mouse. One did slip through that way, and the [test notes](research.md) tell how.

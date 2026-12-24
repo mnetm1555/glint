@@ -1,11 +1,15 @@
 # Credits
 
-- **Idea, design direction and testing:** the owner of this repository.
-- **Code, artwork and sounds:** made with [Claude Code](https://claude.com/claude-code) from that direction.
-- **Inspiration:** FastClient, and Apple's iOS 16 to 18. Neither is connected to Glint.
-- **Minecraft** is made by Mojang Studios and is a trademark of Microsoft.
-- **Mod loaders:** [Fabric](https://fabricmc.net) and [NeoForge](https://neoforged.net).
-- **Mods and packs** come from [Modrinth](https://modrinth.com). The speed mods are [Sodium](https://modrinth.com/mod/sodium), [Lithium](https://modrinth.com/mod/lithium), [FerriteCore](https://modrinth.com/mod/ferrite-core), [Entity Culling](https://modrinth.com/mod/entityculling) and [ImmediatelyFast](https://modrinth.com/mod/immediatelyfast). Glint downloads them and doesn't include them.
-- **Windows and Linux window:** [egui](https://github.com/emilk/egui), with the [Inter](https://rsms.me/inter/) typeface and [Phosphor](https://phosphoricons.com) icons.
+The idea, the design direction and the testing are by the owner of this repository. The code, artwork, sounds and these pages were made with [Claude Code](https://claude.com/claude-code) from that direction.
 
-The licenses of the libraries inside Glint are in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+**Inspiration.** FastClient, for a launcher that gets you into the game quickly, and Apple's iOS 16 to 18 for the look. Neither is connected to Glint, and nothing was copied from them.
+
+**Minecraft** is made by Mojang Studios and is a trademark of Microsoft.
+
+**Mod loaders.** [Fabric](https://fabricmc.net) and [NeoForge](https://neoforged.net).
+
+**Mods and packs** come from [Modrinth](https://modrinth.com). Fast Mod and Boost FPS would do nothing without the people behind [Sodium](https://modrinth.com/mod/sodium), [Lithium](https://modrinth.com/mod/lithium), [FerriteCore](https://modrinth.com/mod/ferrite-core), [Entity Culling](https://modrinth.com/mod/entityculling) and [ImmediatelyFast](https://modrinth.com/mod/immediatelyfast). Glint downloads these mods when you ask and doesn't include them.
+
+**The Windows and Fedora window** is drawn with [egui](https://github.com/emilk/egui). Its typeface is [Inter](https://rsms.me/inter/) and its icons are from [Phosphor](https://phosphoricons.com).
+
+Many smaller libraries are inside Glint too. All of them are listed with their licenses in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
