@@ -31,6 +31,8 @@ Skip Microsoft sign-in. It needs an app ID that isn't set up yet.
 
 ## Send back
 
+Fill in the [test report form](https://github.com/mnetm1555/glint/issues/new?template=test-report.yml). It asks for:
+
 - Which numbers worked and which didn't, with a screenshot of anything that looks wrong.
 - Your Windows version and graphics card.
 - If Minecraft crashes, the file `game.log`. Press Windows+R and enter `%APPDATA%\Glint\logs` to find it. It can contain your player name and folder names.

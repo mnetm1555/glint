@@ -137,6 +137,7 @@ The command line works too: `glint --launch 26.4.1 --name Steve --vanilla`, or `
 ## Contributing
 
 - **Bugs:** open the Issues tab and fill in the form.
+- **Test results:** open the Issues tab and choose Test report.
 - **Feature requests:** open the Discussions tab and post under Ideas. Others can vote for the ones they want.
 
 The [Windows](docs/testing-windows.md) and [Fedora](docs/testing-fedora.md) test lists show what is worth trying and what to send. `game.log` can contain your player name and folder names, so read it before posting it.

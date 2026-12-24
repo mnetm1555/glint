@@ -1,0 +1,106 @@
+name: Test report
+description: You tried Glint and want to send your results
+title: "Test report: "
+labels: [test report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! You don't have to try everything. The steps are in the [Windows](https://github.com/mnetm1555/glint/blob/main/docs/testing-windows.md) and [Fedora](https://github.com/mnetm1555/glint/blob/main/docs/testing-fedora.md) test lists, and most of them work on a Mac too.
+
+        Everyone who can see this repository can read your report, so leave out private details.
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Windows, Fedora, Another Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: System version
+      description: On Fedora, add your desktop and whether it uses Wayland or X11.
+      placeholder: Windows 11, or Fedora 45 with GNOME on Wayland
+    validations:
+      required: true
+  - type: dropdown
+    id: glint
+    attributes:
+      label: Glint version
+      options: [0.1.5, 0.1.4, 0.1.3, 0.1.2, 0.1.1, 0.1.0, Newer than these]
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      placeholder: Processor, graphics card, memory and screen size
+    validations:
+      required: true
+  - type: checkboxes
+    id: worked
+    attributes:
+      label: What worked?
+      description: Leave a box empty if you didn't try it.
+      options:
+        - label: "1. Window: opens, text is sharp, the player turns when dragged"
+        - label: "2. Account: added an offline name"
+        - label: "3. Install and Play: Minecraft reached the title screen"
+        - label: "4. World: played for five minutes with sound, mouse and full screen"
+        - label: "5. Quitting: Glint says Play again"
+        - label: "6. Mods: Sodium and Mod Menu from the puzzle button"
+        - label: "7. Add File: the file chooser opened and the mod was added"
+        - label: "8. NeoForge: made and played a 1.21.1 instance"
+        - label: "9. Modpack: got one from Modrinth and played it"
+        - label: "10. Settings: memory slider and Open mods folder"
+        - label: "11. Delete: the instance's folder is in the Trash or Recycle Bin"
+        - label: "12. Easter eggs: creeper with sound, dizzy, death and party"
+        - label: "13. Fast Mod or Boost FPS: the mods were added and the game started"
+  - type: checkboxes
+    id: failed
+    attributes:
+      label: What didn't work?
+      options:
+        - label: "1. Window: opens, text is sharp, the player turns when dragged"
+        - label: "2. Account: added an offline name"
+        - label: "3. Install and Play: Minecraft reached the title screen"
+        - label: "4. World: played for five minutes with sound, mouse and full screen"
+        - label: "5. Quitting: Glint says Play again"
+        - label: "6. Mods: Sodium and Mod Menu from the puzzle button"
+        - label: "7. Add File: the file chooser opened and the mod was added"
+        - label: "8. NeoForge: made and played a 1.21.1 instance"
+        - label: "9. Modpack: got one from Modrinth and played it"
+        - label: "10. Settings: memory slider and Open mods folder"
+        - label: "11. Delete: the instance's folder is in the Trash or Recycle Bin"
+        - label: "12. Easter eggs: creeper with sound, dizzy, death and party"
+        - label: "13. Fast Mod or Boost FPS: the mods were added and the game started"
+  - type: textarea
+    id: problems
+    attributes:
+      label: Tell us about the problems
+      description: What you did, what happened, and a screenshot if you have one. Drag pictures into this box.
+  - type: input
+    id: fps
+    attributes:
+      label: FPS without and with Boost FPS
+      description: Press F3 in a world. Compare in the same spot with the same settings.
+      placeholder: 90 without, 210 with
+  - type: dropdown
+    id: rating
+    attributes:
+      label: How was it overall?
+      options: [Great, Good, Okay, Bad, It didn't open]
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else?
+  - type: checkboxes
+    id: again
+    attributes:
+      label: Future versions
+      options:
+        - label: You can ask me to test the next version
