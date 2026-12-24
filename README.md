@@ -55,7 +55,7 @@ Boost FPS only manages files it added. If you already run your own Sodium build,
 
 | System | Download | First start |
 | --- | --- | --- |
-| macOS 14 or later, Apple silicon | [Glint-macOS.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint-macOS.zip) | Unzip, drag Glint to Applications, then see below |
+| macOS 14 or later, Apple silicon | [Glint-macOS-ARM64.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint-macOS-ARM64.zip) | Unzip, drag Glint to Applications, then see below |
 | Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.7/Glint.exe) | Runs as it is. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway |
 | Fedora, 64-bit Intel or AMD | [glint-launcher-0.1.7-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.7/glint-launcher-0.1.7-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.7-1.x86_64.rpm` |
 
