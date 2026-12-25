@@ -83,6 +83,20 @@ Boost FPS only manages files it added. If you already run your own Sodium build,
 
 Worlds, mods and settings are in `%APPDATA%\Glint` with either one, unless you [choose another folder](docs/guide.md#another-folder-or-drive) in Glint. You can switch from one to the other and keep everything, and removing Glint leaves that folder alone.
 
+### VirusTotal results
+
+Scanned on 25 December 2026. The links show the current result, which can change.
+
+| File | Scanners that flagged it |
+| --- | --- |
+| Windows, plain `.exe` | [0 of 69](https://www.virustotal.com/gui/file/9a1e491b8adf31297bbb7cc4548f9cc0fdbee0f62bb480f8a734b2004539adf2) |
+| Windows, setup | [3 of 70](https://www.virustotal.com/gui/file/01e9f2d0b7d98c9596b35205339a4085eff895eb8fc91b461207cca06724c65d): Microsoft, SecureAge and Trapmine |
+| Mac and Fedora | Not scanned yet |
+
+**About the three warnings:** the setup installs exactly the same program as the plain `.exe`, which no scanner flagged. That points to a false alarm about the installer around it, which is new and unsigned, but it isn't proof. Microsoft Defender may block the setup. If it does, leave your antivirus on and use the plain `.exe`. The installer's [source](https://github.com/mnetm1555/glint/blob/v0.1.10/windows/setup.nsi) is public.
+
+### Getting past the warnings
+
 The builds aren't signed with a paid developer certificate, so macOS blocks the first start. Either open System Settings, Privacy & Security and press Open Anyway, or clear the download mark in Terminal:
 
 ```bash
