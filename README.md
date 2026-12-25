@@ -69,6 +69,19 @@ Boost FPS only manages files it added. If you already run your own Sodium build,
 | Windows 10 or 11, 64-bit | [glint-launcher-0.1.10-x64-Windows-Setup.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.10/glint-launcher-0.1.10-x64-Windows-Setup.exe) | Run it and follow the steps. There's also a [plain `.exe`](https://github.com/mnetm1555/glint/releases/download/v0.1.10/glint-launcher-0.1.10-x64-Windows.exe) that needs no installing. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway |
 | Fedora, 64-bit Intel or AMD | [glint-launcher-0.1.10-x64-Fedora.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.10/glint-launcher-0.1.10-x64-Fedora.rpm) | `sudo dnf install ./glint-launcher-0.1.10-x64-Fedora.rpm` |
 
+**Which Windows file do I need?** Both contain the same Glint.
+
+| | Setup (`...-Windows-Setup.exe`) | Plain (`...-Windows.exe`) |
+| --- | --- | --- |
+| Best for | Most people | Trying Glint, or keeping it on a USB stick |
+| Installing | Follow a few steps, no administrator needed | None, double-click and it opens |
+| Start menu | Yes, and a desktop shortcut if you want one | No |
+| Updating | Run the newer setup | Replace the file with the newer one |
+| Removing | Settings, Apps, Installed apps | Delete the file |
+| Download | 7 MB | 17 MB |
+
+Worlds, mods and settings are in `%APPDATA%\Glint` with either one. You can switch from one to the other and keep everything, and removing Glint leaves that folder alone.
+
 The builds aren't signed with a paid developer certificate, so macOS blocks the first start. Either open System Settings, Privacy & Security and press Open Anyway, or clear the download mark in Terminal:
 
 ```bash
