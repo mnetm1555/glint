@@ -28,7 +28,7 @@ body:
     id: glint
     attributes:
       label: Glint version
-      options: [0.1.8, 0.1.7, 0.1.6, 0.1.5, 0.1.4, 0.1.3, 0.1.2, 0.1.1, 0.1.0, Newer than these]
+      options: [0.1.9, 0.1.8, 0.1.7, 0.1.6, 0.1.5, 0.1.4, 0.1.3, 0.1.2, 0.1.1, 0.1.0, Newer than these]
       default: 0
     validations:
       required: true
@@ -60,6 +60,7 @@ body:
         - label: "13. Fast Mod or Boost FPS: the mods were added and the game started"
         - label: "14. Mod choice (0.1.6): the unticked mods weren't added"
         - label: "15. Accessibility (0.1.6): both switches do what they say"
+        - label: "16. Player and heart (0.1.9): Customize Player, a wrong code, the backgrounds"
   - type: checkboxes
     id: failed
     attributes:
@@ -80,6 +81,7 @@ body:
         - label: "13. Fast Mod or Boost FPS: the mods were added and the game started"
         - label: "14. Mod choice (0.1.6): the unticked mods weren't added"
         - label: "15. Accessibility (0.1.6): both switches do what they say"
+        - label: "16. Player and heart (0.1.9): Customize Player, a wrong code, the backgrounds"
   - type: textarea
     id: problems
     attributes:

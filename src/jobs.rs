@@ -55,6 +55,8 @@ pub struct State {
     pub login_attempt: u64,
     /// The page of the browser sign-in that is already being waited for.
     login_page: Option<String>,
+    /// Goes up when an account's skin changes, so the player is drawn again.
+    pub skin_changes: u64,
     pub catalog: Option<Catalog>,
     pub catalog_error: Option<String>,
     pub progress: Arc<Progress>,
@@ -267,6 +269,21 @@ pub fn next_boosted(s: &Shared) -> Option<(String, String)> {
     if s.java_ask.is_some() || s.mods.boosted.is_empty() { None } else { Some(s.mods.boosted.remove(0)) }
 }
 /// Adds the ticked speed mods. Ask first: this downloads files.
+/// Sends a skin to Minecraft and reports back in a message. The account's name is in it, as people can have several.
+pub fn change_skin(s: &Shared, client: Option<String>, account: Account, png: Vec<u8>, slim: bool) {
+    let s = s.clone();
+    thread::spawn(move || {
+        let done = match auth::upload_skin(client.as_deref(), &account, &png, slim) {
+            Ok(()) => ("Skin changed".to_string(), format!("{} wears it in Minecraft now. A game that's already running needs a restart.", account.name)),
+            Err(e) => ("Couldn't change the skin".into(), e),
+        };
+        update(&s, |s| { s.mods.boosted.push(done); s.skin_changes += 1; });
+    });
+}
+/// The question before a skin goes to Minecraft.
+pub fn skin_question(a: &Account, slim: bool) -> String {
+    format!("{} will wear it in Minecraft, with {} arms. Other players will see it, and it replaces the skin you have now.", a.name, if slim { "slim" } else { "wide" })
+}
 pub fn boost(s: &Shared, inst: Instance, picks: boost::Picks) {
     if !boost::any(picks) || is_boosting(s, &inst) { return; }
     update(s, |s| s.mods.boosting.push(inst.id.clone()));

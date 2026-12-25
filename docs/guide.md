@@ -89,6 +89,24 @@ From then on, Add Microsoft Account shows two ways to sign in. The button opens 
 
 What Glint keeps from either sign-in is a token, stored in the macOS keychain, in GNOME Keyring or KWallet on Linux, or on Windows in a file that only your Windows account can decrypt.
 
+## Your player
+
+*New in 0.1.9.* The ••• button next to your name opens a menu, and Customize Player is in it.
+
+**Skin in Minecraft** changes the skin other players see. It takes a Microsoft account that owns the game. Press Change Minecraft Skin and pick a PNG of 64 by 64 or 64 by 32 pixels. Glint sees from the file whether the arms are slim, and asks before it uploads the skin to Mojang. If the game is running, restart it to see the change. Nobody has tried this with a real account yet. Ely.by skins are changed on the Ely.by website.
+
+**Skin in Glint** and **Sparkles** only change the player on Glint's main screen, and need a supporter code.
+
+## Supporter code
+
+![Backgrounds and Play button colors](images/supporter.jpg)
+
+*New in 0.1.9.* The code is a thank-you for a donation. Donations aren't open yet; once they are, the code will be in the thank-you message and in the receipt email.
+
+Press the heart, type or paste the code, and press Unlock. Capital letters, spaces and dashes don't matter. After that, the same window lets you pick a background and a color for the Play button. Seasonal changes its picture in December, March, June and September.
+
+Glint checks the code on your own computer and saves it with your settings, so it also works offline. On another computer, type it in again.
+
 ## Your files
 
 | System | Folder |

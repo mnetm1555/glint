@@ -14,7 +14,7 @@ pub struct Open {
 fn white(a: f64) -> Retained<NSColor> { rgba(1., 1., 1., a) }
 
 pub fn build(kind: Panel) -> Open {
-    match kind { Panel::Instances => instances(), Panel::Accounts => accounts(), Panel::Settings => settings(), Panel::Access => access_panel(), Panel::Microsoft => super::login::microsoft(), Panel::Ely => super::login::ely(), Panel::Mods => super::mods::build(), Panel::New => super::create::build() }
+    match kind { Panel::Instances => instances(), Panel::Accounts => accounts(), Panel::Settings => settings(), Panel::Access => access_panel(), Panel::Microsoft => super::login::microsoft(), Panel::Ely => super::login::ely(), Panel::Mods => super::mods::build(), Panel::New => super::create::build(), Panel::Supporter => super::supporter::build(), Panel::Player => super::supporter::player() }
 }
 
 // ---- Instances

@@ -2,9 +2,10 @@
 mod draw;
 mod login;
 mod sheets;
+mod supporter;
 mod system;
 
-use crate::{access, core::{auth, boost, ely, config::{Account, Config, Instance, Kind, Loader}, install, meta::Catalog, mods::{self, Local, Manual}, paths}, jobs::{self, Login, Pack, Results, Shared, Status}, eggs::{self, Eggs}, skin::{self, Pose, Skin, Stand}};
+use crate::{access, core::{auth, boost, ely, config::{Account, Config, Instance, Kind, Loader}, install, meta::Catalog, mods::{self, Local, Manual}, paths, supporter as thanks}, jobs::{self, Login, Pack, Results, Shared, Status}, eggs::{self, Eggs}, skin::{self, Pose, Skin, Stand}};
 use draw::*;
 pub use system::{open_with_desktop, trash};
 use system::system_fonts;
@@ -12,22 +13,23 @@ use eframe::egui::{self, epaint::text::{HintingTarget, SmoothHinting}, Align, Co
 use std::{collections::{HashMap, HashSet}, path::PathBuf, sync::{Arc, atomic::Ordering::Relaxed, mpsc::{Receiver, Sender, channel}}, time::{Duration, Instant}};
 
 pub const DOCK: f32 = 56.;
-const BACKDROP: &[u8] = include_bytes!("../../assets/valley.jpg");
 const INTER: [(Weight, &[u8]); 4] = [
     (Weight::Regular, include_bytes!("../../assets/inter/Inter-Regular.ttf")), (Weight::Medium, include_bytes!("../../assets/inter/Inter-Medium.ttf")),
     (Weight::Semibold, include_bytes!("../../assets/inter/Inter-SemiBold.ttf")), (Weight::Bold, include_bytes!("../../assets/inter/Inter-Bold.ttf")),
 ];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Panel { Instances, New, Accounts, Settings, Access, Mods, Microsoft, Ely }
+pub enum Panel { Instances, New, Accounts, Settings, Access, Mods, Microsoft, Ely, Supporter, Player }
 
 /// A question in the middle of the window, or something to read.
 pub enum Alert { DeleteInstance(Instance), RemoveAccount(Account), RemoveMod(Local), Notice(String, String),
     /// The list of speed mods: for an instance, or for the one being made.
-    Boost(Option<Instance>, boost::Picks) }
+    Boost(Option<Instance>, boost::Picks),
+    /// A skin to send to Minecraft, and whether its arms are slim.
+    Skin(Account, Vec<u8>, bool) }
 
 /// Answers from the desktop's file chooser, which runs on its own thread.
-pub enum Picked { Mods(Instance, bool, Vec<PathBuf>), Pack(PathBuf), Fonts(FontDefinitions) }
+pub enum Picked { Mods(Instance, bool, Vec<PathBuf>), Pack(PathBuf), Fonts(FontDefinitions), Skin(Option<Account>, PathBuf) }
 
 /// What the window needs from disk, read again only when something changed.
 #[derive(Default)]
@@ -46,7 +48,8 @@ pub struct Glint {
     pub shared: Shared,
     pub open: Option<Panel>,
     pub alert: Option<Alert>,
-    pub menu: Option<(Pos2, Instance)>,
+    /// Where the open ••• menu is, and its instance. Without one it's the menu next to the account.
+    pub menu: Option<(Pos2, Option<Instance>)>,
     pub seen: Seen,
     pub catalog: Option<Catalog>,
     pub catalog_error: Option<String>,
@@ -64,6 +67,9 @@ pub struct Glint {
     dismissed: Option<Status>,
     skin: Skin,
     skin_of: Option<Account>,
+    shelf: supporter::Shelf,
+    scene: usize,
+    skins_seen: u64,
     backdrop: TextureHandle,
     frost: TextureHandle,
     player: Option<TextureHandle>,
@@ -129,14 +135,9 @@ impl Glint {
             s.spacing.item_spacing = vec2(0., 0.);
             s.spacing.scroll = egui::style::ScrollStyle::floating();
         });
-        let picture = image::load_from_memory(BACKDROP).unwrap();
-        let texture = |name: &str, i: image::RgbaImage| ctx.load_texture(name,
-            ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw()), TextureOptions::LINEAR);
-        // Frosted panels show this soft, saturated copy of the backdrop behind them.
-        let soft = image::imageops::blur(&picture.thumbnail(160, 100).into_rgba8(), 5.);
-        let (backdrop, frost) = (texture("backdrop", picture.into_rgba8()), texture("frost", soft));
-
         let cfg = Config::load();
+        let scene = thanks::scene(cfg.looks().scene);
+        let (backdrop, frost) = supporter::scenery(ctx, scene);
         access::choose(cfg.calm, cfg.contrast);
         std::thread::spawn(access::ask_system);
         let shared = Shared::default();
@@ -152,7 +153,7 @@ impl Glint {
             cfg, shared, open: None, typed: Default::default(), alert: None, menu: None, seen: Seen::default(), catalog: None, catalog_error: None,
             login: Login::None, pack: Pack::None, results: Results::Loading, status: Status::Idle,
             form: Default::default(), icons: HashMap::new(), faces: HashMap::new(), picked, stale: true, revision: u64::MAX, dismissed: None,
-            skin: Skin::generated("Glint"), skin_of: None, backdrop, frost, player: None, pose: Default::default(),
+            skin: Skin::generated("Glint"), skin_of: None, shelf: Default::default(), scene, skins_seen: 0, backdrop, frost, player: None, pose: Default::default(),
             yaw: skin::FRONT, eggs: Eggs::default(), look: (0., 0.), look_at: (0., 0.), started: Instant::now(), minimized: false,
         }
     }
@@ -173,6 +174,7 @@ impl Glint {
     pub fn show(&mut self, p: Option<Panel>) {
         self.menu = None;
         if matches!(self.open, Some(Panel::Microsoft | Panel::Ely)) { self.login_closed(); }
+        if self.open == Some(Panel::Supporter) { self.supporter_closed(); }
         self.open = p;
         if p.is_some() { self.settle(); }
         match p {
@@ -211,6 +213,7 @@ impl Glint {
         while let Ok(p) = self.picked.1.try_recv() {
             match p {
                 Picked::Fonts(f) => ctx.set_fonts(f),
+                Picked::Skin(a, f) => self.use_skin(a, f),
                 Picked::Pack(f) => jobs::install_pack(&self.shared, jobs::PackFrom::File(f)),
                 Picked::Mods(i, from_menu, files) => {
                     let (mut added, mut problem) = (0, None);
@@ -237,6 +240,7 @@ impl Glint {
                 self.revision = s.revision;
                 (self.status, self.login, self.pack, self.results) = (s.status.clone(), s.login.clone(), s.pack.clone(), s.mods.results.clone());
                 (self.catalog, self.catalog_error) = (s.catalog.clone(), s.catalog_error.clone());
+                if s.skin_changes != self.skins_seen { self.skins_seen = s.skin_changes; self.faces.clear(); self.player = None; }
             }
             fresh
         };
@@ -259,7 +263,8 @@ impl Glint {
         }
         let account = self.cfg.account().cloned();
         if self.skin_of != account || self.player.is_none() {
-            self.skin = skin_for(account.as_ref());
+            let own = self.cfg.looks().own_skin.then(|| Skin::load(&thanks::own_skin())).flatten();
+            self.skin = own.unwrap_or_else(|| skin_for(account.as_ref()));
             self.skin_of = account;
             self.pose = Default::default();
         }
@@ -361,7 +366,7 @@ impl Glint {
         let to = if still { (0., 0.) } else { self.look_at };
         *l = (l.0 + (to.0 - l.0) * 0.16, l.1 + (to.1 - l.1) * 0.16);
         let time = if still { 0. } else { self.started.elapsed().as_secs_f32() };
-        let pose = Pose { time, yaw: self.yaw, head_yaw: (l.0 - self.yaw * 0.55).clamp(-1., 1.), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default() };
+        let pose = Pose { time, yaw: self.yaw, head_yaw: (l.0 - self.yaw * 0.55).clamp(-1., 1.), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default(), sparkles: !still && self.cfg.looks().sparkles };
         let k = |v: f32| (v * 400.) as i32;
         // A very large window gets a softer explosion instead of a slow one.
         let scale = ui.ctx().pixels_per_point().min((4e6 / (r.width() * r.height())).sqrt());
@@ -388,6 +393,8 @@ impl Glint {
     }
 
     fn home(&mut self, ui: &mut Ui, all: Rect) {
+        let scene = thanks::scene(self.cfg.looks().scene);
+        if scene != self.scene { self.scene = scene; (self.backdrop, self.frost) = supporter::scenery(ui.ctx(), scene); }
         let p = ui.painter().clone();
         p.image(self.backdrop.id(), all, Self::behind(all, all), Color32::WHITE);
         let mut shade = egui::Mesh::default();
@@ -454,7 +461,12 @@ impl Glint {
         let name = account.as_ref().map_or("Add account", |a| a.name.as_str());
         let font = Weight::Semibold.size(14.);
         let nw = width(ui, name, font.clone()).min(200.) + 4.;
-        let r = at(all.width() - 16. - nw - 56., 14., nw + 56., 40.);
+        let ours = self.cfg.is_supporter();
+        let badge = if ours { 78. } else { 0. };
+        let dots = at(all.width() - 56., 14., 40., 40.);
+        if self.pill(ui, dots, "More").clicked() { self.show(None); self.menu = Some((pos2(dots.left(), dots.bottom() + 6.), None)); }
+        icon(ui, dots.center(), Icon::Dots, 19., white(1.));
+        let r = at(all.width() - 64. - nw - 56. - badge, 14., nw + 56. + badge, 40.);
         if self.pill(ui, r, "Accounts").clicked() { self.toggle_panel(Panel::Accounts); }
         match &account {
             Some(a) => self.face(ui, at(r.left() + 9., r.top() + 8., 24., 24.), a),
@@ -462,8 +474,13 @@ impl Glint {
         }
         text(ui, at(r.left() + 41., r.top(), nw, 40.), name, font, white(1.), Align::Min);
         let heart = at(r.left() - 48., 14., 40., 40.);
-        if self.pill(ui, heart, "Donate").clicked() { self.alert = Some(Alert::Notice(jobs::DONATE.0.into(), jobs::DONATE.1.into())); }
-        icon(ui, heart.center(), Icon::Heart, 17., white(1.));
+        if ours {
+            let b = at(r.left() + 41. + nw + 5., r.top() + 11., 72., 18.);
+            ui.painter().rect_filled(b, 9, supporter::GOLD);
+            text(ui, b, "Supporter", Weight::Bold.size(10.5), INK, Align::Center);
+        }
+        if self.pill(ui, heart, "Support Glint").clicked() { self.toggle_panel(Panel::Supporter); }
+        icon(ui, heart.center(), Icon::Heart, 17., if ours { supporter::GOLD } else { white(1.) });
 
         if let Status::Failed(e) = self.status.clone() && self.dismissed.as_ref() != Some(&self.status) {
             let font = Weight::Medium.size(13.);
@@ -495,10 +512,11 @@ impl Glint {
         let name = if self.status == Status::Installing { "Cancel download" } else { "Play" };
         let res = self.pill(ui, r, name);
         let k = if res.is_pointer_button_down_on() { 0.7 } else { 1. };
-        if ready { ui.painter().rect_filled(r, 17, AMBER.gamma_multiply(k)); }
+        let paint = supporter::paint(self.cfg.looks().paint);
+        if ready { ui.painter().rect_filled(r, 17, paint.gamma_multiply(k)); }
         if self.status == Status::Installing {
             let done = Rect::from_min_size(r.min, vec2(r.width() * f, r.height()));
-            ui.painter().with_clip_rect(done).rect_filled(r, 17, AMBER.gamma_multiply(0.45));
+            ui.painter().with_clip_rect(done).rect_filled(r, 17, paint.gamma_multiply(0.45));
         }
         let color = if ready { INK } else { Color32::WHITE };
         let font = Weight::Semibold.size(15.);
@@ -527,12 +545,14 @@ impl Glint {
             if ui.interact(all, egui::Id::unique("menu cover"), Sense::click()).clicked() { self.menu = None; }
             let r = at(p.x.min(all.width() - 232.), if p.y + 46. > all.height() - 12. { p.y - 82. } else { p.y }, 220., 44.);
             self.frosted(ui, r, 13, 0.86);
-            // New per-instance features go here, one row each.
-            let res = press(ui, r, "Import Mods");
-            text(ui, at(r.left() + 16., r.top(), 160., 44.), "Import Mods", Weight::Regular.size(15.), white(1.), Align::Min);
-            icon(ui, pos2(r.right() - 28., r.center().y), Icon::Import, 17., white(0.9));
+            // New features go here, one row each.
+            let (name, symbol) = if inst.is_some() { ("Import Mods", Icon::Import) } else { ("Customize Player", Icon::Shirt) };
+            let res = press(ui, r, name);
+            text(ui, at(r.left() + 16., r.top(), 160., 44.), name, Weight::Regular.size(15.), white(1.), Align::Min);
+            icon(ui, pos2(r.right() - 28., r.center().y), symbol, 17., white(0.9));
             if res.clicked() {
                 self.menu = None;
+                let Some(inst) = inst else { return self.show(Some(Panel::Player)) };
                 if inst.loader == Loader::None {
                     self.alert = Some(Alert::Notice("No mod loader".into(), format!("{} can't run mods. Make a new instance with Fabric or NeoForge.", inst.name)));
                 } else { self.pick_mods(ui.ctx(), inst, true); }
@@ -555,13 +575,14 @@ impl Glint {
             None => return,
             Some(Alert::Notice(t, m)) => (t.clone(), m.clone(), None),
             Some(Alert::Boost(i, picks)) => { let (i, picks) = (i.clone(), *picks); return self.ask_mods(ui, all, i, picks); }
+            Some(Alert::Skin(a, _, slim)) => ("Change your Minecraft skin?".into(), jobs::skin_question(a, *slim), Some("Change")),
             Some(Alert::DeleteInstance(i)) => (format!("Delete {}?", i.name), format!("Its worlds and mods move to the {}.", system::TRASH), Some("Delete")),
             Some(Alert::RemoveAccount(a)) => (format!("Remove {}?", a.name), "Worlds and settings stay on this computer.".into(), Some("Remove")),
             Some(Alert::RemoveMod(m)) => (format!("Remove {}?", m.title), format!("The file moves to the {}.", system::TRASH), Some("Remove")),
         };
         let choice = match verb {
             None => self.ask(ui, all, 270., &title, &message, &[("OK", AMBER)], true).map(|_| false),
-            Some(v) => self.ask(ui, all, 270., &title, &message, &[("Cancel", AMBER), (v, RED)], false).map(|n| n == 1),
+            Some(v) => self.ask(ui, all, 270., &title, &message, &[("Cancel", AMBER), (v, if v == "Change" { AMBER } else { RED })], false).map(|n| n == 1),
         };
         let Some(yes) = choice else { return };
         let alert = self.alert.take();
@@ -626,6 +647,7 @@ impl Glint {
     fn carry_out(&mut self, a: Alert) {
         match a {
             Alert::Notice(..) => {}
+            Alert::Skin(a, png, slim) => jobs::change_skin(&self.shared, auth::client_id(&self.cfg.client_id), a, png, slim),
             Alert::Boost(Some(i), picks) => jobs::boost(&self.shared, i, picks),
             Alert::Boost(None, picks) => self.form.pick(picks),
             Alert::DeleteInstance(i) => {

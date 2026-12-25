@@ -277,6 +277,35 @@ fn save_skin(uuid: &str, url: &str) {
     }
 }
 
+/// Changes the skin other players see. Only Mojang's own service can, so it takes a Microsoft account.
+pub fn upload_skin(client: Option<&str>, account: &Account, png: &[u8], slim: bool) -> Result<()> {
+    if account.kind != Kind::Microsoft { return Err("Only Microsoft accounts can change their Minecraft skin here.".into()); }
+    let s = session(client, account)?;
+    let edge = format!("glint{}", random_hex());
+    let (status, v) = read(net::agent().post("https://api.minecraftservices.com/minecraft/profile/skins")
+        .config().http_status_as_error(false).build()
+        .header("Authorization", format!("Bearer {}", s.access))
+        .header("Content-Type", format!("multipart/form-data; boundary={edge}"))
+        .send(&skin_form(&edge, png, slim)[..]))?;
+    match status {
+        200 | 204 => {
+            // Shows it here straight away, without waiting for the next sign-in.
+            let _ = super::paths::write(&skin_path(&account.uuid), png);
+            Ok(())
+        }
+        401 => Err("Sign in to this account again".into()),
+        429 => Err("Minecraft only allows a few skin changes in a short time. Try again in a few minutes.".into()),
+        _ => Err(v["errorMessage"].as_str().map_or("Minecraft didn't accept this skin.".to_string(), |e| format!("Minecraft didn't accept this skin: {e}"))),
+    }
+}
+fn skin_form(edge: &str, png: &[u8], slim: bool) -> Vec<u8> {
+    let variant = if slim { "slim" } else { "classic" };
+    let mut b = format!("--{edge}\r\nContent-Disposition: form-data; name=\"variant\"\r\n\r\n{variant}\r\n--{edge}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\nContent-Type: image/png\r\n\r\n").into_bytes();
+    b.extend_from_slice(png);
+    b.extend_from_slice(format!("\r\n--{edge}--\r\n").as_bytes());
+    b
+}
+
 fn store(uuid: &str, s: &Session) -> Result<()> {
     secrets::set(uuid, &serde_json::to_vec(s).unwrap())
 }
@@ -308,6 +337,14 @@ pub fn session(client: Option<&str>, account: &Account) -> Result<Session> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_skin_upload_has_two_parts() {
+        let b = skin_form("edge", b"\x89PNG", true);
+        let s = String::from_utf8_lossy(&b);
+        assert!(s.starts_with("--edge\r\n") && s.ends_with("\r\n--edge--\r\n") && s.matches("--edge").count() == 3);
+        assert!(s.contains("name=\"variant\"\r\n\r\nslim\r\n") && b.windows(8).any(|w| w == b"\r\n\r\n\x89PNG"));
+        assert!(upload_skin(None, &Account::offline("Nobody").unwrap(), &[], false).is_err());
+    }
     #[test]
     fn browser_answers() {
         // The example from the PKCE standard, RFC 7636.

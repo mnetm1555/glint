@@ -1,4 +1,4 @@
-use super::{Result, paths};
+use super::{Result, paths, supporter::Looks};
 use md5::{Digest, Md5};
 use serde::{Deserialize, Serialize};
 
@@ -104,6 +104,9 @@ pub struct Config {
     /// Less flashing and motion, here and in Minecraft.
     pub calm: bool,
     pub contrast: bool,
+    /// The code from a donation, checked again on every start.
+    pub supporter: String,
+    pub looks: Looks,
     pub client_id: String,
     pub accounts: Vec<Account>,
     pub active: usize,
@@ -139,6 +142,8 @@ impl Default for Config {
             auto_java: false,
             calm: false,
             contrast: false,
+            supporter: String::new(),
+            looks: Looks::default(),
             client_id: String::new(),
             accounts: vec![],
             active: 0,

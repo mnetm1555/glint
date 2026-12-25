@@ -4,7 +4,7 @@ You need 64-bit Windows 10 or 11 and about 2 GB of free space.
 
 ## Start it
 
-Copy `Glint.exe` to the PC and double-click it. There is nothing to install.
+Copy `glint-launcher-0.1.9-x64-Windows.exe` to the PC and double-click it. There is nothing to install.
 
 Windows may show a blue "Windows protected your PC" screen, because the file isn't signed. If the copy came straight from your own Mac, "More info" and then "Run anyway" opens it. If your antivirus blocks it, don't turn the antivirus off. Add a screenshot of what it says to your report instead.
 
@@ -32,6 +32,7 @@ Pick any you like, in any order.
 13. **More FPS:** in a world, press F3 and note the FPS. Quit, turn on Boost FPS in Settings, press Add, and compare in the same spot. New instances have a Fast Mod box for the same mods.
 14. **Mod choice (0.1.6):** make an instance, press Choose next to Fast Mod, untick two mods and press Create. Under Mods, Installed, those two should be missing.
 15. **Accessibility (0.1.6):** open Settings, Accessibility, and turn both switches on. Panels should turn solid, and clicking the player 10 times should do nothing. If you play a world, check that Hide Lightning Flashes is on in Minecraft's accessibility settings.
+16. **Player and heart (0.1.9):** press the ••• next to your name and choose Customize Player. Then press the heart and unlock a made-up code; it should say the code isn't right. If you were given a real code, try every background, and check that the version number stays easy to read.
 
 Skip Microsoft sign-in, because the app ID it needs isn't set up yet.
 
@@ -45,4 +46,4 @@ Fill in the [test report form](https://github.com/mnetm1555/glint/issues/new?tem
 
 ## Remove
 
-Delete `Glint.exe`. Worlds and downloads are in `%APPDATA%\Glint`. Delete that folder too if you don't want them.
+Delete the `.exe` file. Worlds and downloads are in `%APPDATA%\Glint`. Delete that folder too if you don't want them.

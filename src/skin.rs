@@ -4,7 +4,7 @@ use std::path::Path;
 pub struct Skin { px: Vec<[u8; 4]>, slim: bool, legacy: bool }
 
 #[derive(Clone, Copy, Default)]
-pub struct Pose { pub time: f32, pub yaw: f32, pub head_yaw: f32, pub head_pitch: f32, pub look: Look }
+pub struct Pose { pub time: f32, pub yaw: f32, pub head_yaw: f32, pub head_pitch: f32, pub look: Look, pub sparkles: bool }
 
 /// What an easter egg does to the player. The default changes nothing.
 #[derive(Clone, Copy)]
@@ -87,6 +87,9 @@ impl Skin {
         let legacy = info.height == 32;
         Some(Self { slim: !legacy && px[20 * 64 + 54][3] == 0, px, legacy })
     }
+
+    /// Whether the arms are three pixels wide instead of four.
+    pub fn slim(&self) -> bool { self.slim }
 
     /// The outfit for accounts without a skin of their own; colours follow the name.
     pub fn generated(name: &str) -> Self {
@@ -229,6 +232,24 @@ impl Skin {
                         if direction { p } else { [p[0] + at[0], p[1] + at[1], p[2] + at[2]] }
                     };
                     self.draw(&cam, &mut out, &mut depth, (w, h), faces([0, 0], bar, 0.), false, Paint::Flat([255., 212., 74.]), &place);
+                }
+            }
+        }
+        if pose.sparkles && look.fallen.is_none() {
+            // Each one rises beside the player, growing and shrinking on the way, then starts again somewhere else.
+            for n in 0..16 {
+                let clock = pose.time * 0.22 + n as f32 * 0.618;
+                let (t, round) = (clock.fract(), clock.floor() + n as f32 * 7.);
+                let a = round * 2.4 + pose.time * 0.15;
+                let far = 6.5 + 3.5 * (round * 1.7).sin().abs();
+                let at = [a.cos() * far, 2. + 32. * ((round * 0.37).fract() * 0.55 + t * 0.45), a.sin() * far];
+                let size = (t * std::f32::consts::PI).sin().max(0.02) * (0.55 + 0.45 * (round * 0.71).fract());
+                for bar in [[1.7, 0.42, 0.42], [0.42, 1.7, 0.42]] {
+                    let place = |p: V, direction: bool| {
+                        let p = p.map(|x| x * size);
+                        if direction { p } else { [p[0] + at[0], p[1] + at[1], p[2] + at[2]] }
+                    };
+                    self.draw(&cam, &mut out, &mut depth, (w, h), faces([0, 0], bar, 0.), false, Paint::Flat([255., 226., 130.]), &place);
                 }
             }
         }

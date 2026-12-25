@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/glint.png" width="96" alt=""></p>
 <h1 align="center">Glint</h1>
 <p align="center">A small Minecraft: Java Edition launcher for macOS, Windows and Fedora.</p>
-<p align="center"><a href="#install"><b>Install 0.1.8</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="#install"><b>Install 0.1.9</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 ![Glint's main screen](docs/images/home.jpg)
 
@@ -10,7 +10,7 @@ Glint does what you open a launcher for: pick a version, sort out the mods, pres
 > [!NOTE]
 > Glint is the first product I've made, so expect some bugs. Back up any world you care about, and if something breaks, [send me a bug report](https://github.com/mnetm1555/glint/issues/new?template=bug.yml) so I can fix it.
 
-It's written in Rust, with no Electron or web view underneath. The Mac download is 2.9 MB.
+It's written in Rust, with no Electron or web view underneath. The Mac download is 4.4 MB.
 
 ## Features
 
@@ -21,9 +21,16 @@ It's written in Rust, with no Electron or web view underneath. The Mac download 
 - **Java.** Minecraft 1.21.1 and 26.4.1 need different versions of Java. Glint gets the right one from Mojang, asks first, and leaves any Java you already have alone.
 - **Speed mods.** One box adds Sodium, Lithium and three more, and you choose which.
 - **Accessibility.** Less flashing and motion, higher contrast, and names on buttons and switches for screen readers.
+- **Your player.** The ••• next to your name can change the skin other players see, if you have a Microsoft account that owns the game. New in 0.1.9.
 - **Offline start.** Once an instance is installed, an offline account can start it without a connection.
 
 There are also a few things it doesn't mention anywhere in the app. Try clicking your player, or [read the spoilers](docs/easter-eggs.md).
+
+## Backgrounds and other extras
+
+![The same valley at night, in snow, at sunset and in autumn](docs/images/looks.jpg)
+
+New in 0.1.9: a supporter code opens four more backgrounds, one that follows the seasons, colors for the Play button, sparkles, and your own skin on the player in Glint. It's a thank-you for donating, and it only changes how the launcher looks. Donations aren't open yet.
 
 ## Performance
 
@@ -58,9 +65,9 @@ Boost FPS only manages files it added. If you already run your own Sodium build,
 
 | System | Download | First start |
 | --- | --- | --- |
-| macOS 14 or later, Apple silicon | [Glint-macOS-ARM64.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.8/Glint-macOS-ARM64.zip) | Unzip, drag Glint to Applications, then see below |
-| Windows 10 or 11, 64-bit | [Glint.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.8/Glint.exe) | Runs as it is. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway |
-| Fedora, 64-bit Intel or AMD | [glint-launcher-0.1.8-1.x86_64.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.8/glint-launcher-0.1.8-1.x86_64.rpm) | `sudo dnf install ./glint-launcher-0.1.8-1.x86_64.rpm` |
+| macOS 14 or later, Apple silicon | [glint-launcher-0.1.9-arm64-macOS.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.9/glint-launcher-0.1.9-arm64-macOS.zip) | Unzip, drag Glint to Applications, then see below |
+| Windows 10 or 11, 64-bit | [glint-launcher-0.1.9-x64-Windows.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.9/glint-launcher-0.1.9-x64-Windows.exe) | Runs as it is. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway |
+| Fedora, 64-bit Intel or AMD | [glint-launcher-0.1.9-x64-Fedora.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.9/glint-launcher-0.1.9-x64-Fedora.rpm) | `sudo dnf install ./glint-launcher-0.1.9-x64-Fedora.rpm` |
 
 The builds aren't signed with a paid developer certificate, so macOS blocks the first start. Either open System Settings, Privacy & Security and press Open Anyway, or clear the download mark in Terminal:
 
@@ -68,7 +75,7 @@ The builds aren't signed with a paid developer certificate, so macOS blocks the 
 xattr -dr com.apple.quarantine /Applications/Glint.app
 ```
 
-Go past these warnings only for files from this page, and compare them with `SHA256SUMS.txt` in the [same release](https://github.com/mnetm1555/glint/releases/tag/v0.1.8) if you want to be sure.
+Go past these warnings only for files from this page, and compare them with `SHA256SUMS.txt` in the [same release](https://github.com/mnetm1555/glint/releases/tag/v0.1.9) if you want to be sure.
 
 Then press **Add account**, type a player name, and press **Install and Play**. You need to own Minecraft.
 
@@ -108,17 +115,17 @@ cd glint
 ./bundle.sh
 ```
 
-`windows.sh` and `rpm.sh` cross-compile the other two with Zig. `cargo test` runs 38 tests in well under a second. [Building Glint](docs/building.md) has the details, a map of the source, and the command line options for starting an instance without the window.
+`windows.sh` and `rpm.sh` cross-compile the other two with Zig. `cargo test` runs 42 tests in well under a second. [Building Glint](docs/building.md) has the details, a map of the source, and the command line options for starting an instance without the window.
 
 ## Status
 
-Glint is new. 0.1.8 is the current release, and this is how far testing has got:
+Glint is new. 0.1.9 is the current release, and this is how far testing has got:
 
 | | Tested | Still open |
 | --- | --- | --- |
-| macOS, on an M1 | Installing, Fabric, NeoForge, mods, a modpack, Java, accessibility | Older versions of macOS |
-| Fedora 45, in a virtual machine | The package, Fabric, NeoForge, mods, accessibility | A real graphics card, sound, the file chooser |
-| Windows 11, with 0.1.3 | Installing, Fabric, playing in a world, quitting | Everything added since, NeoForge, mods |
+| macOS, on an M1 | Installing, Fabric, NeoForge, mods, a modpack, Java, accessibility, the extras in 0.1.9 | Older versions of macOS |
+| Fedora 45, in a virtual machine | The package, Fabric, NeoForge, mods, accessibility, the extras in 0.1.9 | A real graphics card, sound, the file chooser |
+| Windows 11 | 0.1.8 runs well on a real PC. Installing, Fabric, playing in a world and quitting were checked one by one with 0.1.3 | 0.1.9, NeoForge, mods |
 
 Known limits:
 

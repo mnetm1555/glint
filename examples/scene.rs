@@ -1,6 +1,7 @@
 //! Renders the launcher backdrop: a voxel valley at first light, ray traced on the CPU.
 //! cargo run --release --example scene -- 2400 1500 24 out.png
-use std::{fs::File, io::BufWriter, sync::atomic::{AtomicUsize, Ordering::Relaxed}};
+//! A fifth argument draws the same valley at another time: night, snow, sunset or autumn.
+use std::{fs::File, io::BufWriter, sync::{OnceLock, atomic::{AtomicUsize, Ordering::Relaxed}}};
 
 type V = [f32; 3];
 fn add(a: V, b: V) -> V { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
@@ -139,13 +140,54 @@ fn trace(w: &World, o: V, d: V, max: f32, water: bool) -> Option<Hit> {
     }
 }
 
-const SUN: V = [0.62, 0.26, 0.42];
+#[derive(Clone, Copy, PartialEq)]
+enum Kind { Dawn, Night, Snow, Sunset, Autumn }
+struct Theme { kind: Kind, sun: V, horizon: V, middle: V, top: V, glow: V, light: V, low: V, high: V, mist: V }
+static THEME: OnceLock<Theme> = OnceLock::new();
+fn theme() -> &'static Theme { THEME.get().unwrap() }
+impl Theme {
+    fn named(name: Option<&str>) -> Self {
+        let dawn = Theme { kind: Kind::Dawn, sun: [0.62, 0.26, 0.42], horizon: [0.98, 0.56, 0.34], middle: [0.46, 0.50, 0.64], top: [0.055, 0.15, 0.36],
+            glow: [1.0, 0.58, 0.30], light: [2.1, 1.25, 0.66], low: [0.26, 0.24, 0.26], high: [0.26, 0.35, 0.54], mist: [0.62, 0.48, 0.48] };
+        match name {
+            None => dawn,
+            Some("night") => Theme { kind: Kind::Night, sun: [0.55, 0.50, -0.30], horizon: [0.050, 0.085, 0.17], middle: [0.022, 0.045, 0.11], top: [0.006, 0.014, 0.045],
+                glow: [0.0; 3], light: [0.20, 0.29, 0.46], low: [0.030, 0.040, 0.065], high: [0.040, 0.060, 0.115], mist: [0.045, 0.075, 0.14] },
+            Some("snow") => Theme { kind: Kind::Snow, sun: [0.62, 0.34, 0.30], horizon: [0.60, 0.46, 0.46], middle: [0.27, 0.35, 0.50], top: [0.07, 0.14, 0.30],
+                glow: [0.5, 0.32, 0.22], light: [0.90, 0.64, 0.48], low: [0.17, 0.20, 0.27], high: [0.19, 0.27, 0.42], mist: [0.38, 0.42, 0.52] },
+            Some("sunset") => Theme { kind: Kind::Sunset, sun: [-0.60, 0.17, 0.55], horizon: [1.15, 0.36, 0.16], middle: [0.40, 0.13, 0.26], top: [0.055, 0.035, 0.16],
+                glow: [0.6, 0.20, 0.06], light: [2.3, 0.86, 0.36], low: [0.22, 0.14, 0.18], high: [0.27, 0.19, 0.38], mist: [0.70, 0.30, 0.32] },
+            Some("autumn") => Theme { kind: Kind::Autumn, sun: [0.50, 0.42, 0.10], horizon: [0.72, 0.52, 0.34], middle: [0.30, 0.40, 0.54], top: [0.06, 0.16, 0.34],
+                glow: [0.5, 0.33, 0.16], light: [1.50, 1.04, 0.62], low: [0.26, 0.24, 0.24], high: [0.28, 0.36, 0.50], mist: [0.68, 0.58, 0.48] },
+            Some(n) => panic!("there is no {n} valley"),
+        }
+    }
+}
 fn sky(d: V) -> V {
+    let t = theme();
     let y = d[1].max(0.0);
-    let glow = dot(d, norm(SUN)).max(0.0);
-    let base = mix([0.98, 0.56, 0.34], [0.46, 0.50, 0.64], smooth(0.0, 0.17, y));
-    let base = mix(base, [0.055, 0.15, 0.36], smooth(0.08, 0.50, y));
-    add(base, mul([1.0, 0.58, 0.30], glow.powi(6) * 0.45))
+    let glow = dot(d, norm(t.sun)).max(0.0);
+    let base = mix(t.horizon, t.middle, smooth(0.0, 0.17, y));
+    let base = mix(base, t.top, smooth(0.08, 0.50, y));
+    add(base, mul(t.glow, glow.powi(6) * 0.45))
+}
+/// The sky itself, with square stars and a square moon at night. Fog uses `sky`, which has neither.
+fn heavens(d: V) -> V {
+    let base = sky(d);
+    if theme().kind != Kind::Night || d[1] <= 0.0 || d[2] <= 0.0 { return base; }
+    let (x, y) = (d[0] / d[2], d[1] / d[2]);
+    let (mx, my) = ((x - 0.70) / 0.052, (y - 0.33) / 0.052);
+    if mx.abs() < 1.0 && my.abs() < 1.0 {
+        let (u, v) = ((mx * 4.0).floor() as i32, (my * 4.0).floor() as i32);
+        return mul([0.92, 0.95, 1.0], if hash(u, 50, v) < 0.24 { 0.72 } else { 1.05 });
+    }
+    let halo = (-(mx * mx + my * my) * 0.10).exp();
+    let cell = [(x * 105.0).floor(), (y * 105.0).floor()];
+    let (fx, fy) = (x * 105.0 - cell[0], y * 105.0 - cell[1]);
+    let seed = hash(cell[0] as i32, 60, cell[1] as i32);
+    let size = 0.13 + 0.16 * hash(cell[0] as i32, 61, cell[1] as i32);
+    let star = if seed < 0.035 && (fx - 0.5).abs() < size && (fy - 0.5).abs() < size { 0.25 + 18.0 * seed } else { 0.0 };
+    add(add(base, mul([0.10, 0.15, 0.26], halo * 0.55)), mul([0.85, 0.92, 1.0], star * smooth(0.04, 0.2, y)))
 }
 
 fn texture(h: &Hit) -> V {
@@ -154,9 +196,22 @@ fn texture(h: &Hit) -> V {
     let (u, v) = if h.n[1] != 0.0 { (q(h.p[0]), q(h.p[2])) } else if h.n[0] != 0.0 { (q(h.p[2]), q(h.p[1])) } else { (q(h.p[0]), q(h.p[1])) };
     let grain = 0.82 + 0.36 * hash(u, (h.n[1] * 3.0) as i32 + h.cell[1], v);
     let tint = 0.93 + 0.14 * hash(h.cell[0], h.cell[1], h.cell[2]);
+    let k = theme().kind;
     let c: V = match h.b {
+        // Snow lies on whatever faces up, and hangs over the edges.
+        B::Grass | B::Leaf | B::Blossom if k == Kind::Snow => {
+            let edge = v.rem_euclid(16) >= 11 - (hash(u, 3, h.cell[1]) * 4.0) as i32;
+            if h.n[1] > 0.0 || h.n[1] == 0.0 && edge { [0.80, 0.86, 0.95] } else if h.b == B::Grass { [0.36, 0.23, 0.14] } else { [0.10, 0.20, 0.14] }
+        }
+        B::Flower if k == Kind::Snow => [0.72, 0.16, 0.16],
+        B::Leaf | B::Blossom if k == Kind::Autumn => {
+            // One color per few blocks, so each tree has its own.
+            let n = noise(h.p[0] * 0.11, h.p[2] * 0.11, 23) + 0.12 * hash(h.cell[0], h.cell[1], h.cell[2]);
+            if h.b == B::Blossom { [0.62, 0.13, 0.07] } else if n < 0.42 { [0.80, 0.52, 0.10] } else if n < 0.72 { [0.78, 0.31, 0.06] } else { [0.58, 0.16, 0.06] }
+        }
         B::Grass => {
-            let green = mix([0.15, 0.31, 0.10], [0.26, 0.36, 0.12], noise(h.p[0] * 0.05, h.p[2] * 0.05, 20));
+            let (a, b) = if k == Kind::Autumn { ([0.25, 0.29, 0.09], [0.38, 0.31, 0.11]) } else { ([0.15, 0.31, 0.10], [0.26, 0.36, 0.12]) };
+            let green = mix(a, b, noise(h.p[0] * 0.05, h.p[2] * 0.05, 20));
             let edge = v.rem_euclid(16) >= 13 - (hash(u, 3, h.cell[1]) * 2.0) as i32;
             if h.n[1] > 0.0 || edge { green } else { [0.36, 0.23, 0.14] }
         }
@@ -175,31 +230,33 @@ fn texture(h: &Hit) -> V {
 
 fn shade(w: &World, o: V, d: V, rng: &mut u32, depth: u32) -> V {
     let mut r = || { *rng ^= *rng << 13; *rng ^= *rng >> 17; *rng ^= *rng << 5; (*rng >> 8) as f32 / 16_777_216.0 };
-    let Some(h) = trace(w, o, d, 600.0, true) else { return sky(d) };
+    let Some(h) = trace(w, o, d, 600.0, true) else { return heavens(d) };
+    let t = theme();
     let p = add(h.p, mul(h.n, 0.002));
     let colour = if h.b == B::Water && depth == 0 {
         let ripple = [(noise(h.p[0] * 1.5, h.p[2] * 4.0, 31) - 0.5) * 0.05, 0.0, (noise(h.p[0] * 1.5, h.p[2] * 4.0, 32) - 0.5) * 0.05];
         let m = norm(add([d[0], -d[1], d[2]], ripple));
         let f = 0.25 + 0.75 * (1.0 - d[1].abs()).powi(4);
-        mix([0.07, 0.20, 0.26], shade(w, p, m, rng, 1), f)
+        mix(if t.kind == Kind::Night { [0.010, 0.030, 0.055] } else { [0.07, 0.20, 0.26] }, shade(w, p, m, rng, 1), f)
     } else {
-        let sun = norm(add(norm(SUN), mul([r() - 0.5, r() - 0.5, r() - 0.5], 0.035)));
+        let sun = norm(add(norm(t.sun), mul([r() - 0.5, r() - 0.5, r() - 0.5], 0.035)));
         let lit = dot(h.n, sun).max(0.0);
         let direct = if lit > 0.0 && trace(w, p, sun, 300.0, false).is_none() { lit } else { 0.0 };
         let mut s = norm([r() * 2.0 - 1.0, r() * 2.0 - 1.0, r() * 2.0 - 1.0]);
         s = norm(add(h.n, mul(s, 0.98)));
         let open = trace(w, p, s, 14.0, false).map_or(1.0, |a| 0.25 * a.t / 14.0);
-        let ambient = mul(mix([0.26, 0.24, 0.26], [0.26, 0.35, 0.54], s[1].max(0.0)), open);
-        had(texture(&h), add(mul([2.1, 1.25, 0.66], direct), ambient))
+        let ambient = mul(mix(t.low, t.high, s[1].max(0.0)), open);
+        had(texture(&h), add(mul(t.light, direct), ambient))
     };
     let fog = 1.0 - (-(h.t / 260.0).powf(1.5)).exp();
     let low = 0.22 * smooth(40.0, 160.0, h.t) * (1.0 - smooth(14.0, 34.0, h.p[1]));
-    mix(colour, mix(sky(norm([d[0], 0.05, d[2]])), [0.62, 0.48, 0.48], 0.35), (fog * 0.85 + low).min(0.94))
+    mix(colour, mix(sky(norm([d[0], 0.05, d[2]])), t.mist, 0.35), (fog * 0.85 + low).min(0.94))
 }
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let (wd, ht, spp): (usize, usize, u32) = (a[1].parse().unwrap(), a[2].parse().unwrap(), a[3].parse().unwrap());
+    THEME.set(Theme::named(a.get(5).map(String::as_str))).ok();
     let w = World::build();
     let eye = [NX as f32 / 2.0, 26.2, -3.5];
     let fwd = norm([0.0, -0.10, 1.0]);

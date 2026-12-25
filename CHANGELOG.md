@@ -2,7 +2,48 @@
 
 0.1.7 was the first release. Everything before it was a pre-release.
 
-0.1.0 to 0.1.5 were made on 24 December 2026, 0.1.6 to 0.1.8 the night after. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 wasn't saved at the time. It was recovered afterwards from the record of the edits and is on the `history` branch.
+0.1.0 to 0.1.8 were made on 24 December 2026 and 0.1.9 on Christmas Day. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 wasn't saved at the time. It was recovered afterwards from the record of the edits and is on the `history` branch.
+
+## 0.1.9 "The Christmas Update"
+
+![Night, snow, sunset and autumn](docs/images/looks.jpg)
+
+Made on Christmas Day, so yes, it snows.
+
+### Behind the heart
+
+The heart button used to say "Coming soon" and nothing else. Now it opens a window with a box for a supporter code. Donations aren't open yet, so the Buy a Coffee button still asks for patience.
+
+A code turns the heart gold, puts a Supporter badge next to your name, and opens:
+
+- **Four new backgrounds.** It's the same valley each time. At night there are stars and a square moon. In snow, the spruces are white and the flowers red. Sunset is pink and purple, and in autumn every tree picks its own color.
+- **A Seasonal setting.** It changes by itself: snow from December, the green valley from March, sunset from June and autumn from September.
+- **Play button colors.** Amber, Emerald, Diamond, Rose, Amethyst and Quartz.
+- **Sparkles** that drift up around your player.
+- **Your own skin in Glint**, from any skin file.
+
+All of it is decoration in the launcher. Nobody gets an advantage in Minecraft for money, and nothing that was free has moved behind a code. Codes work offline, and Glint doesn't send them anywhere.
+
+**Want a code?** Email me at [pongnithispp@gmail.com](mailto:pongnithispp@gmail.com) and tell me why you'd like one.
+
+### Three new dots
+
+There's a ••• button next to your name. Its menu has one choice so far, Customize Player, for the skin and the sparkles. Your player stays in view while you change things.
+
+### Your skin in Minecraft
+
+Customize Player can also change the skin other players see, for free, with a Microsoft account that owns the game. Glint checks the file, works out whether the arms are slim, and asks before it sends anything to Mojang. Nobody has tried this with a real account yet.
+
+### Small print
+
+- Sparkles stay off while "Reduce flashing and motion" is on.
+- A file that isn't a skin gets a clear message instead of a very strange player.
+- The downloads have new names that say what they're for, such as `glint-launcher-0.1.9-x64-Windows.exe`.
+- The four pictures make the Mac download 1.5 MB bigger, 4.4 MB in all.
+
+### Caught before release
+
+The first sparkles had only two of their four arms and looked like tiny street signs. They were being made smaller, but the part that draws their sides still worked in the old size.
 
 ## 0.1.8 "The Login"
 

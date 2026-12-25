@@ -11,6 +11,7 @@ pub mod net;
 pub mod packs;
 pub mod paths;
 mod secrets;
+pub mod supporter;
 pub mod system;
 
 pub type Result<T> = std::result::Result<T, String>;

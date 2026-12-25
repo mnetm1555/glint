@@ -18,4 +18,6 @@ It all happened on 24 December 2026. Times are in UTC:
 | 18:01 | 0.1.7 "Signpost". Easier Microsoft sign-in |
 | 18:20 | 0.1.8 "The Login". Browser and QR sign-in, Ely.by accounts |
 
+0.1.9, "The Christmas Update", came on Christmas Day.
+
 The bugs found on the way are in the [test notes](research.md), and what changed in each version is in the [changelog](../CHANGELOG.md).

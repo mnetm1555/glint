@@ -72,10 +72,12 @@ impl Glint {
             Panel::Settings => at(all.width() - x - 336., above(476.), 336., 476.),
             Panel::Access => at(all.width() - x - 336., above(262.), 336., 262.),
             Panel::Microsoft | Panel::Ely => { let h = self.login_height(kind); at(((all.width() - 340.) / 2.).round(), above(h), 340., h) }
+            Panel::Supporter => { let h = self.supporter_height(); at(((all.width() - 340.) / 2.).round(), above(h), 340., h) }
+            Panel::Player => at(all.width() - 316., 64., 300., self.player_height()),
             Panel::Accounts => at(all.width() - 316., 64., 300., self.form.accounts_height),
             Panel::Mods | Panel::New => at(((all.width() - SHEET.x) / 2.).round(), above(SHEET.y), SHEET.x, SHEET.y),
         };
-        self.frosted(ui, r, 20, if matches!(kind, Panel::Mods | Panel::New | Panel::Microsoft | Panel::Ely) { 0.78 } else { 0.66 });
+        self.frosted(ui, r, 20, if matches!(kind, Panel::Mods | Panel::New | Panel::Microsoft | Panel::Ely | Panel::Supporter) { 0.78 } else { 0.66 });
         // Clicks on the panel itself stay here instead of closing it.
         ui.interact(r, egui::Id::unique("panel"), Sense::click_and_drag());
         match kind {
@@ -85,6 +87,8 @@ impl Glint {
             Panel::Access => self.access(ui, r),
             Panel::Microsoft => self.microsoft(ui, r),
             Panel::Ely => self.ely(ui, r),
+            Panel::Supporter => self.supporter(ui, r),
+            Panel::Player => self.customize(ui, r),
             Panel::Mods => self.mods(ui, r),
             Panel::New => self.new_instance(ui, r),
         }
@@ -110,7 +114,7 @@ impl Glint {
             text(ui, at(row.left() + 14., row.top() + 29., 176., 17.), &note, Weight::Regular.size(12.), white(0.62), Align::Min);
             if n == self.cfg.current { icon(ui, pos2(row.left() + 212., row.center().y), Icon::Check, 15., AMBER); }
             let dots = pos2(row.right() - 60., row.center().y);
-            if icon_button(ui, dots, Icon::Dots, 18., white(0.75), &format!("More for {} {}", i.name, i.id)).clicked() { self.menu = Some((dots + vec2(-18., 20.), i.clone())); }
+            if icon_button(ui, dots, Icon::Dots, 18., white(0.75), &format!("More for {} {}", i.name, i.id)).clicked() { self.menu = Some((dots + vec2(-18., 20.), Some(i.clone()))); }
             if icon_button(ui, pos2(row.right() - 22., row.center().y), Icon::Trash, 15., white(0.55), &format!("Delete {} {}", i.name, i.id)).clicked() {
                 if self.status.busy() { self.fail("Close Minecraft before deleting an instance"); }
                 else if jobs::is_boosting(&self.shared, i) { self.alert = Some(Alert::Notice("Adding speed mods".into(), "Wait a few seconds, then delete it.".into())); }

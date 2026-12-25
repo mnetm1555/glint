@@ -43,11 +43,11 @@ pub fn paragraph(ui: &Ui, r: Rect, s: &str, size: f32, color: Color32, align: Al
 pub fn width(ui: &Ui, s: &str, font: FontId) -> f32 { ui.painter().layout_no_wrap(s.into(), font, Color32::WHITE).size().x }
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Icon { Play, Down, Close, Puzzle, Gear, Dots, Trash, Check, Person, Minus, Search, Folder, Refresh, Up, Wait, Game, Warn, Import, Access, Heart }
+pub enum Icon { Play, Down, Close, Puzzle, Gear, Dots, Trash, Check, Person, Minus, Search, Folder, Refresh, Up, Wait, Game, Warn, Import, Access, Heart, Shirt }
 pub fn icon(ui: &Ui, centre: Pos2, i: Icon, size: f32, color: Color32) {
     let (family, s) = match i {
         Icon::Play => ("fill", fill::PLAY), Icon::Puzzle => ("fill", fill::PUZZLE_PIECE), Icon::Gear => ("fill", fill::GEAR_SIX),
-        Icon::Heart => ("fill", fill::HEART),
+        Icon::Heart => ("fill", fill::HEART), Icon::Shirt => ("fill", fill::T_SHIRT),
         Icon::Access => ("fill", fill::PERSON_ARMS_SPREAD),
         Icon::Person => ("fill", fill::USER), Icon::Game => ("fill", fill::GAME_CONTROLLER), Icon::Warn => ("fill", fill::WARNING_CIRCLE),
         Icon::Wait => ("fill", fill::HOURGLASS), Icon::Down => ("strong", bold::ARROW_DOWN), Icon::Close => ("strong", bold::X),

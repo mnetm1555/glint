@@ -9,6 +9,7 @@ By using Glint you agree to these terms. They are about the app. What you may do
 5. **Servers have rules too.** Some don't allow certain mods. Check before you join.
 6. **Keep backups.** Mods and updates can damage worlds. Copy the ones you care about; the [guide](docs/guide.md#your-files) says where they are.
 7. **There is no warranty.** Glint comes as it is, without a promise that it works or fits your purpose. As far as the law allows, its author isn't responsible for lost worlds, lost data or other damage.
-8. **These terms can change.** The version in this repository is the current one.
+8. **Donating is voluntary.** The extras behind a supporter code only change how Glint looks. They give nothing in Minecraft, and every other feature works without one. If you get a code, please don't post it in public.
+9. **These terms can change.** The version in this repository is the current one.
 
 A lawyer hasn't reviewed this text.

@@ -2,9 +2,10 @@ mod create;
 mod login;
 mod mods;
 mod panels;
+mod supporter;
 mod widgets;
 
-use crate::{access, core::{auth, boost::{self, Picks}, config::{Account, Config, Instance, Loader}, install, paths}, jobs::{self, Login, Pack, Shared, Status}};
+use crate::{access, core::{auth, boost::{self, Picks}, config::{Account, Config, Instance, Loader}, install, paths, supporter as thanks}, jobs::{self, Login, Pack, Shared, Status}};
 use block2::RcBlock;
 use objc2::{DefinedClass, AnyThread, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::ProtocolObject, sel};
 use objc2_app_kit::*;
@@ -16,7 +17,7 @@ use std::{cell::{Cell, OnceCell, RefCell}, rc::Rc, sync::atomic::Ordering::Relax
 use widgets::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Panel { Instances, New, Accounts, Settings, Access, Mods, Microsoft, Ely }
+pub enum Panel { Instances, New, Accounts, Settings, Access, Mods, Microsoft, Ely, Supporter, Player }
 
 /// One window, alive for the whole run. Only ever touched from the main thread.
 struct AlertButton<'a> { text: &'a str, color: Retained<NSColor>, weight: f64, act: Box<dyn Fn()> }
@@ -40,8 +41,13 @@ pub struct App {
     mods: Pill,
     alert: RefCell<Option<Retained<Flipped>>>,
     heart: Pill,
+    dots: Pill,
     account: Pill,
     account_face: RefCell<Option<Retained<NSView>>>,
+    badge: Retained<Flipped>,
+    /// The background on screen, and the skin changes already drawn.
+    scene: Cell<usize>,
+    skins_seen: Cell<u64>,
     toast: Pill,
     toast_dismissed: RefCell<Option<Status>>,
     pub open: RefCell<Option<panels::Open>>,
@@ -193,7 +199,9 @@ impl App {
 
         let root: Retained<Root> = unsafe { msg_send![super(Root::alloc(mtm()).set_ivars(Cell::new(None))), initWithFrame: frame] };
         root.setWantsLayer(true);
-        let backdrop = NSData::with_bytes(include_bytes!("../../assets/valley.jpg"));
+        let cfg = Config::load();
+        let scene = thanks::scene(cfg.looks().scene);
+        let backdrop = NSData::with_bytes(thanks::SCENES[scene].picture);
         let shade = CAGradientLayer::new();
         if let (Some(l), Some(i)) = (root.layer(), NSImage::initWithData(NSImage::alloc(), &backdrop)) {
             unsafe { l.setContents(Some(&i)); }
@@ -232,7 +240,17 @@ impl App {
         gear.press.setKeyEquivalentModifierMask(NSEventModifierFlags::Command);
         let (account, _) = pill(&root, "person.crop.circle.badge.plus", 40., true, "Accounts", || app().toggle(Panel::Accounts));
         account.title.setFont(Some(&font(14., semibold())));
-        let (heart, _) = pill(&root, "heart.fill", 40., true, "Donate", || app().notice(jobs::DONATE.0, jobs::DONATE.1));
+        let (heart, _) = pill(&root, "heart.fill", 40., true, "Support Glint", || app().toggle(Panel::Supporter));
+        let (dots, _) = pill(&root, "ellipsis", 40., true, "More", || {
+            app().show(None);
+            // New features that belong to the player go here, one row each.
+            app().menu(&app().dots.glass, vec![("Customize Player", "tshirt.fill", Box::new(|| app().show(Some(Panel::Player))))]);
+        });
+        let badge = flipped(rect(0., 11., 72., 18.));
+        fill(&badge, &supporter::gold(), 9.);
+        label(&badge, rect(0., 2., 72., 14.), "Supporter", &font(10.5, bold()), &ink()).setAlignment(NSTextAlignment::Center);
+        account.content.addSubview(&badge);
+        account.content.addSubview(&account.press);
         let (toast, _) = pill(&root, "exclamationmark.triangle.fill", 44., false, "Open the game log", || {
             NSWorkspace::sharedWorkspace().openURL(&file_url(&paths::game_log()));
             app().dismiss_toast();
@@ -250,7 +268,6 @@ impl App {
         window.setContentView(Some(&root));
         mark("views");
 
-        let cfg = Config::load();
         access::choose(cfg.calm, cfg.contrast);
         restyle();
         let shared = Shared::default();
@@ -259,7 +276,7 @@ impl App {
         let app = Box::leak(Box::new(App {
             cfg: RefCell::new(cfg), shared, window, root, shade, numerals, loader, player,
             skin: RefCell::new(Skin::generated("")), skin_of: RefCell::new(None),
-            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), heart, account, account_face: RefCell::new(None),
+            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), heart, dots, account, account_face: RefCell::new(None), badge, scene: Cell::new(scene), skins_seen: Cell::new(0),
             toast, toast_dismissed: RefCell::new(None), open: RefCell::new(None),
             rebuild: Cell::new(false), revision: Cell::new(u64::MAX),
             yaw: Cell::new(skin::FRONT), look: Cell::new((0., 0.)), eggs: Default::default(), death: RefCell::new(None), player_frame: Default::default(), look_at: Cell::new((0., 0.)),
@@ -292,6 +309,21 @@ impl App {
     pub fn changed(&self) { self.save(); self.rebuild.set(true); }
 
     pub fn redraw(&self) { self.rebuild.set(true); }
+    /// Reads the player's skin again on the next frame.
+    pub fn reskin(&self) {
+        if let Some(v) = self.account_face.take() { v.removeFromSuperview(); }
+        self.rebuild.set(true);
+    }
+    fn set_scene(&self, n: usize) {
+        if self.scene.replace(n) == n { return; }
+        let data = NSData::with_bytes(thanks::SCENES[n].picture);
+        if let (Some(l), Some(i)) = (self.root.layer(), NSImage::initWithData(NSImage::alloc(), &data)) {
+            CATransaction::begin();
+            CATransaction::setDisableActions(true);
+            unsafe { l.setContents(Some(&i)); }
+            CATransaction::commit();
+        }
+    }
 
     /// The selected instance, or one with the newest release until something is chosen.
     pub fn instance(&self) -> Option<Instance> {
@@ -338,6 +370,7 @@ impl App {
     pub fn show(&self, p: Option<Panel>) {
         if let Some(old) = self.open.take() {
             if matches!(old.kind, Panel::Microsoft | Panel::Ely) { login::closed(); }
+            if old.kind == Panel::Supporter { supporter::closed(); }
             let v = old.view.clone();
             // Holding `old` until the fade ends also keeps its click handlers valid.
             let old = RefCell::new(Some(old));
@@ -348,7 +381,7 @@ impl App {
             let o = panels::build(p);
             self.root.addSubview(&o.view);
             let f = self.panel_frame(p, o.view.frame().size);
-            let from = if p == Panel::Accounts { -14. } else { 14. };
+            let from = if matches!(p, Panel::Accounts | Panel::Player) { -14. } else { 14. };
             o.view.setFrame(rect(f.origin.x, f.origin.y + from, f.size.width, f.size.height));
             o.view.setAlphaValue(0.0);
             let v = o.view.clone();
@@ -363,8 +396,8 @@ impl App {
         match p {
             Panel::Instances => rect(self.version.glass.frame().origin.x, above, s.width, s.height),
             Panel::Settings | Panel::Access => { let g = self.gear.glass.frame(); rect(g.origin.x + g.size.width - s.width, above, s.width, s.height) }
-            Panel::Mods | Panel::New | Panel::Microsoft | Panel::Ely => rect((b.width - s.width) / 2., above, s.width, s.height),
-            Panel::Accounts => rect(b.width - 16. - s.width, 64., s.width, s.height),
+            Panel::Mods | Panel::New | Panel::Microsoft | Panel::Ely | Panel::Supporter => rect((b.width - s.width) / 2., above, s.width, s.height),
+            Panel::Accounts | Panel::Player => rect(b.width - 16. - s.width, 64., s.width, s.height),
         }
     }
 
@@ -394,9 +427,12 @@ impl App {
         self.gear.glass.setFrame(rect(x + vw + pw + DOCK + gap * 3., y, DOCK, DOCK));
         self.place_play();
         let name_w = self.account.title.intrinsicContentSize().width.min(200.) + 4.;
-        let aw = 40. + name_w + 16.;
-        self.account.glass.setFrame(rect(b.width - 16. - aw, 14., aw, 40.));
-        self.heart.glass.setFrame(rect(b.width - 16. - aw - 48., 14., 40., 40.));
+        let badge_w = if self.badge.isHidden() { 0. } else { 78. };
+        self.badge.setFrameOrigin(NSPoint::new(40. + name_w + 6., 11.));
+        let aw = 40. + name_w + 16. + badge_w;
+        self.dots.glass.setFrame(rect(b.width - 56., 14., 40., 40.));
+        self.account.glass.setFrame(rect(b.width - 64. - aw, 14., aw, 40.));
+        self.heart.glass.setFrame(rect(b.width - 64. - aw - 48., 14., 40., 40.));
         self.account.title.setFrame(rect(41., 11., name_w, 18.));
         let tw = (self.toast.title.intrinsicContentSize().width + 66.).min(b.width - 60.);
         self.toast.glass.setFrame(rect((b.width - tw) / 2., y - 56., tw, 44.));
@@ -425,6 +461,14 @@ impl App {
             jobs::update(&self.shared, |s| s.pack = Pack::None);
             create::finish(i);
         }
+        let looks = self.cfg.borrow().looks();
+        let ours = self.cfg.borrow().is_supporter();
+        self.set_scene(thanks::scene(looks.scene));
+        let play = supporter::paint(looks.paint);
+        self.heart.icon.setContentTintColor(Some(&*if ours { supporter::gold() } else { rgba(1., 1., 1., 0.95) }));
+        self.badge.setHidden(!ours);
+        let changes = self.shared.lock().unwrap().skin_changes;
+        if self.skins_seen.replace(changes) != changes { self.reskin(); }
         let inst = self.instance();
         let account = self.cfg.borrow().account().cloned();
         let shown = inst.as_ref().map(|i| i.version.clone()).unwrap_or_default();
@@ -454,13 +498,14 @@ impl App {
         self.play.icon.setContentTintColor(Some(&fg));
         self.play.press.setEnabled(ready || status == Status::Installing);
         self.play_fill.setHidden(!ready && status != Status::Installing);
-        let bar = if ready { amber() } else { rgba(1.0, 0.70, 0.30, 0.45) };
+        let bar = if ready { play } else { play.colorWithAlphaComponent(0.45) };
         fill(&self.play_fill, &bar, 0.);
         if ready { self.play_fill.setFrame(rect(0., 0., 210., DOCK)); }
 
         set_text(&self.account.title, account.as_ref().map_or("Add account", |a| &a.name));
         if *self.skin_of.borrow() != account || self.account_face.borrow().is_none() {
-            let skin = skin_for(account.as_ref());
+            let own = looks.own_skin.then(|| Skin::load(&thanks::own_skin())).flatten();
+            let skin = own.unwrap_or_else(|| skin_for(account.as_ref()));
             if let Some(v) = self.account_face.take() { v.removeFromSuperview(); }
             self.account.icon.setHidden(account.is_some());
             if account.is_some() {
@@ -765,7 +810,7 @@ impl App {
         let look = self.egg(|e| e.look(Instant::now()));
         self.player.setHidden(look.is_some_and(|l| l.empty()));
         if self.player.isHidden() { return; }
-        let pose = Pose { time, yaw, head_yaw: (l.0 - yaw * 0.55).clamp(-1.0, 1.0), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default() };
+        let pose = Pose { time, yaw, head_yaw: (l.0 - yaw * 0.55).clamp(-1.0, 1.0), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default(), sparkles: !still && self.cfg.borrow().looks().sparkles };
         let k = |v: f32| (v * 400.) as i32;
         let rough = (k(yaw), k(pose.head_yaw), k(pose.head_pitch), (time * 15.) as i32);
         let usual = self.player_frame.get();

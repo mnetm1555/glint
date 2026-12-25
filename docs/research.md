@@ -71,7 +71,7 @@ An attempt to run the Windows version in Wine, inside a Linux virtual machine on
 
 ## What was tested how
 
-There are 38 automatic tests, for version rules, downloads, packs, mods, accounts, accessibility and the easter eggs. The rest was done by using it:
+There are 42 automatic tests, for version rules, downloads, packs, mods, accounts, accessibility and the easter eggs. The rest was done by using it:
 
 - **Mac:** with real mouse input, and by starting the game.
 - **Fedora 45:** in a virtual machine with a virtual screen. The package was installed there and Minecraft started from it.
