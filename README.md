@@ -21,7 +21,7 @@ It's written in Rust, with no Electron or web view underneath. The Mac download 
 - **Java.** Minecraft 1.21.1 and 26.4.1 need different versions of Java. Glint gets the right one from Mojang, asks first, and leaves any Java you already have alone.
 - **Speed mods.** One box adds Sodium, Lithium and three more, and you choose which.
 - **Accessibility.** Less flashing and motion, higher contrast, and names on buttons and switches for screen readers.
-- **Your player.** The ••• next to your name can change the skin other players see, if you have a Microsoft account that owns the game. New in 0.1.9.
+- **Your player.** The ••• next to your name can change the skin other players see, if you have a Microsoft account that owns the game. The guide says [how to get a skin as a file](docs/guide.md#getting-a-skin-as-a-file). New in 0.1.9.
 - **Offline start.** Once an instance is installed, an offline account can start it without a connection.
 
 There are also a few things it doesn't mention anywhere in the app. Try clicking your player, or [read the spoilers](docs/easter-eggs.md).

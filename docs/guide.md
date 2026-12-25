@@ -97,6 +97,36 @@ What Glint keeps from either sign-in is a token, stored in the macOS keychain, i
 
 **Skin in Glint** and **Sparkles** only change the player on Glint's main screen, and need a supporter code.
 
+### Getting a skin as a file
+
+A skin is a small PNG picture that looks like a player folded flat. Both buttons, Choose and Change Minecraft Skin, ask for that file.
+
+**The skin you wear now**
+
+If you've signed in to Glint with a Microsoft or Ely.by account that has its own skin, Glint already has the file:
+
+1. Open Glint's folder. [Your files](#your-files) says where it is on your system.
+2. Go into `skins`. Each account's skin is a PNG named after the account's ID, a long row of letters and numbers.
+3. Copy the file somewhere else and give the copy a name you'll recognize.
+
+`own.png` in the same place is the skin you chose for Glint. Offline accounts have no file there, because Glint draws their outfit itself.
+
+Without signing in, a "Minecraft skin downloader" website can find the skin of any Java Edition player by name. It only needs the player name. Never give such a site your password.
+
+**A skin you make**
+
+1. Open a skin editor, such as the one on The Skindex, and draw your skin. Pick wide arms (4 pixels) or slim arms (3 pixels) before you start.
+2. Use the editor's own Download or Export button and save the skin as a PNG.
+3. In Glint, open •••, Customize Player, and pick that file.
+
+**If Glint says it isn't a skin**
+
+- You may have saved the 3D preview instead of the skin. Right-clicking the preview often does that; use the Download button.
+- The picture must be exactly 64 by 64 pixels, or 64 by 32 for old skins. Don't enlarge it, and don't take a screenshot of it.
+- It has to be a PNG. Renaming a JPG to `.png` doesn't turn it into one.
+
+If someone else made the skin, ask them before you share it as your own.
+
 ## Supporter code
 
 ![Backgrounds and Play button colors](images/supporter.jpg)
@@ -115,7 +145,7 @@ Glint checks the code on your own computer and saves it with your settings, so i
 | Windows | `%APPDATA%\Glint` |
 | Linux | `~/.local/share/glint` |
 
-Your first instance lives in `game` inside that folder, with its mods in a folder named after the version, such as `game/mods/26.4.1`. All later ones are in `instances`, each with a `saves` folder for its worlds once you've made one. The rest (`libraries`, `assets`, `java`, `versions`) is downloaded and can be downloaded again. "Open game folder" in Settings takes you to the selected instance.
+Your first instance lives in `game` inside that folder, with its mods in a folder named after the version, such as `game/mods/26.4.1`. All later ones are in `instances`, each with a `saves` folder for its worlds once you've made one. Skins are in `skins`. The rest (`libraries`, `assets`, `java`, `versions`) is downloaded and can be downloaded again. "Open game folder" in Settings takes you to the selected instance.
 
 To back up a world, copy its folder out of `saves` while Minecraft is closed.
 
