@@ -28,7 +28,7 @@ body:
     id: glint
     attributes:
       label: Glint version
-      options: [Beta 0.1.10, 0.1.9, 0.1.8, 0.1.7, 0.1.6, 0.1.5, 0.1.4, 0.1.3, 0.1.2, 0.1.1, 0.1.0, Newer than these]
+      options: [0.1.10, 0.1.9, 0.1.8, 0.1.7, 0.1.6, 0.1.5, 0.1.4, 0.1.3, 0.1.2, 0.1.1, 0.1.0, Newer than these]
       default: 0
     validations:
       required: true
@@ -61,7 +61,7 @@ body:
         - label: "14. Mod choice (0.1.6): the unticked mods weren't added"
         - label: "15. Accessibility (0.1.6): both switches do what they say"
         - label: "16. Player and heart (0.1.9): Customize Player, a wrong code, the backgrounds"
-        - label: "17. Beta 0.1.10: the installer on Windows, or Snow and the memory slider on Fedora"
+        - label: "17. 0.1.10: the installer on Windows, or Snow and the memory slider on Fedora"
   - type: checkboxes
     id: failed
     attributes:
@@ -83,7 +83,7 @@ body:
         - label: "14. Mod choice (0.1.6): the unticked mods weren't added"
         - label: "15. Accessibility (0.1.6): both switches do what they say"
         - label: "16. Player and heart (0.1.9): Customize Player, a wrong code, the backgrounds"
-        - label: "17. Beta 0.1.10: the installer on Windows, or Snow and the memory slider on Fedora"
+        - label: "17. 0.1.10: the installer on Windows, or Snow and the memory slider on Fedora"
   - type: textarea
     id: problems
     attributes:

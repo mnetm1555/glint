@@ -4,7 +4,7 @@ You need 64-bit Windows 10 or 11 and about 2 GB of free space.
 
 ## Start it
 
-Copy `glint-launcher-0.1.9-x64-Windows.exe` to the PC and double-click it. There is nothing to install.
+Copy `glint-launcher-0.1.10-x64-Windows-Setup.exe` to the PC, double-click it and follow the steps.
 
 Windows may show a blue "Windows protected your PC" screen, because the file isn't signed. If the copy came straight from your own Mac, "More info" and then "Run anyway" opens it. If your antivirus blocks it, don't turn the antivirus off. Add a screenshot of what it says to your report instead.
 
@@ -33,7 +33,7 @@ Pick any you like, in any order.
 14. **Mod choice (0.1.6):** make an instance, press Choose next to Fast Mod, untick two mods and press Create. Under Mods, Installed, those two should be missing.
 15. **Accessibility (0.1.6):** open Settings, Accessibility, and turn both switches on. Panels should turn solid, and clicking the player 10 times should do nothing. If you play a world, check that Hide Lightning Flashes is on in Minecraft's accessibility settings.
 16. **Player and heart (0.1.9):** press the ••• next to your name and choose Customize Player. Then press the heart and unlock a made-up code; it should say the code isn't right. If you were given a real code, try every background, and check that the version number stays easy to read.
-17. **Installer (beta 0.1.10):** run `glint-launcher-0.1.10-x64-Windows-Setup.exe`. Glint should open at the end and be in the Start menu. Install it a second time while Glint is open; it should ask you to close it. Then remove it under Settings, Apps, Installed apps, and check that `%APPDATA%\Glint` is still there.
+17. **Installer (0.1.10):** run `glint-launcher-0.1.10-x64-Windows-Setup.exe`. Glint should open at the end and be in the Start menu. Install it a second time while Glint is open; it should ask you to close it. Then remove it under Settings, Apps, Installed apps, and check that `%APPDATA%\Glint` is still there.
 
 Skip Microsoft sign-in, because the app ID it needs isn't set up yet.
 
@@ -47,4 +47,4 @@ Fill in the [test report form](https://github.com/mnetm1555/glint/issues/new?tem
 
 ## Remove
 
-Delete the `.exe` file. Worlds and downloads are in `%APPDATA%\Glint`. Delete that folder too if you don't want them.
+Remove Glint under Settings, Apps, Installed apps, or delete the plain `.exe` if you used that one. Worlds and downloads are in `%APPDATA%\Glint`. Delete that folder too if you don't want them.

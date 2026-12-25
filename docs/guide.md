@@ -95,7 +95,7 @@ What Glint keeps from either sign-in is a token, stored in the macOS keychain, i
 
 **Skin in Minecraft** changes the skin other players see. It takes a Microsoft account that owns the game. Press Change Minecraft Skin and pick a PNG of 64 by 64 or 64 by 32 pixels. Glint sees from the file whether the arms are slim, and asks before it uploads the skin to Mojang. If the game is running, restart it to see the change. Nobody has tried this with a real account yet. Ely.by skins are changed on the Ely.by website.
 
-**Skin in Glint**, **Sparkles** and, from beta 0.1.10, **Snow** only change the player on Glint's main screen, and need a supporter code.
+**Skin in Glint**, **Sparkles** and, from 0.1.10, **Snow** only change the player on Glint's main screen, and need a supporter code.
 
 ### Getting a skin as a file
 

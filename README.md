@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/glint.png" width="96" alt=""></p>
 <h1 align="center">Glint</h1>
 <p align="center">A small Minecraft: Java Edition launcher for macOS, Windows and Fedora.</p>
-<p align="center"><a href="#install"><b>Install 0.1.9</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="#install"><b>Install 0.1.10</b></a> · <a href="docs/guide.md">Guide</a> · <a href="docs/blueprint.md">Blueprint</a> · <a href="docs/research.md">Test notes</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 ![Glint's main screen](docs/images/home.jpg)
 
@@ -65,9 +65,9 @@ Boost FPS only manages files it added. If you already run your own Sodium build,
 
 | System | Download | First start |
 | --- | --- | --- |
-| macOS 14 or later, Apple silicon | [glint-launcher-0.1.9-arm64-macOS.zip](https://github.com/mnetm1555/glint/releases/download/v0.1.9/glint-launcher-0.1.9-arm64-macOS.zip) | Unzip, drag Glint to Applications, then see below |
-| Windows 10 or 11, 64-bit | [glint-launcher-0.1.9-x64-Windows.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.9/glint-launcher-0.1.9-x64-Windows.exe) | Runs as it is. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway |
-| Fedora, 64-bit Intel or AMD | [glint-launcher-0.1.9-x64-Fedora.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.9/glint-launcher-0.1.9-x64-Fedora.rpm) | `sudo dnf install ./glint-launcher-0.1.9-x64-Fedora.rpm` |
+| macOS 14 or later, Apple silicon | [glint-launcher-0.1.10-arm64-macOS.dmg](https://github.com/mnetm1555/glint/releases/download/v0.1.10/glint-launcher-0.1.10-arm64-macOS.dmg) | Open it, drag Glint onto Applications, then see below |
+| Windows 10 or 11, 64-bit | [glint-launcher-0.1.10-x64-Windows-Setup.exe](https://github.com/mnetm1555/glint/releases/download/v0.1.10/glint-launcher-0.1.10-x64-Windows-Setup.exe) | Run it and follow the steps. There's also a [plain `.exe`](https://github.com/mnetm1555/glint/releases/download/v0.1.10/glint-launcher-0.1.10-x64-Windows.exe) that needs no installing. If the blue "Windows protected your PC" screen appears, press More info, then Run anyway |
+| Fedora, 64-bit Intel or AMD | [glint-launcher-0.1.10-x64-Fedora.rpm](https://github.com/mnetm1555/glint/releases/download/v0.1.10/glint-launcher-0.1.10-x64-Fedora.rpm) | `sudo dnf install ./glint-launcher-0.1.10-x64-Fedora.rpm` |
 
 The builds aren't signed with a paid developer certificate, so macOS blocks the first start. Either open System Settings, Privacy & Security and press Open Anyway, or clear the download mark in Terminal:
 
@@ -75,7 +75,7 @@ The builds aren't signed with a paid developer certificate, so macOS blocks the 
 xattr -dr com.apple.quarantine /Applications/Glint.app
 ```
 
-Go past these warnings only for files from this page, and compare them with `SHA256SUMS.txt` in the [same release](https://github.com/mnetm1555/glint/releases/tag/v0.1.9) if you want to be sure.
+Go past these warnings only for files from this page, and compare them with `SHA256SUMS.txt` in the [same release](https://github.com/mnetm1555/glint/releases/tag/v0.1.10) if you want to be sure.
 
 Then press **Add account**, type a player name, and press **Install and Play**. You need to own Minecraft.
 
@@ -119,13 +119,13 @@ cd glint
 
 ## Status
 
-Glint is new. 0.1.9 is the current release. [Beta 0.1.10](https://github.com/mnetm1555/glint/releases/tag/v0.1.10) adds installers for Windows and Mac, among other things. This is how far testing has got:
+Glint is new. 0.1.10 is the current release, and this is how far testing has got:
 
 | | Tested | Still open |
 | --- | --- | --- |
 | macOS, on an M1 | Installing, Fabric, NeoForge, mods, a modpack, Java, accessibility, the extras in 0.1.9 | Older versions of macOS |
 | Fedora 45, in a virtual machine | The package, Fabric, NeoForge, mods, accessibility, the extras in 0.1.9 | A real graphics card, sound, the file chooser |
-| Windows 11 | 0.1.8 runs well on a real PC. Installing, Fabric, playing in a world and quitting were checked one by one with 0.1.3 | 0.1.9, NeoForge, mods |
+| Windows 11 | 0.1.8 runs well on a real PC. Installing, Fabric, playing in a world and quitting were checked one by one with 0.1.3 | The installer, everything since 0.1.9, NeoForge, mods |
 
 Known limits:
 

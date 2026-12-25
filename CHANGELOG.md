@@ -4,9 +4,9 @@
 
 0.1.0 to 0.1.8 were made on 24 December 2026 and 0.1.9 on Christmas Day. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 wasn't saved at the time. It was recovered afterwards from the record of the edits and is on the `history` branch.
 
-## Beta 0.1.10 "Wardrobe"
+## 0.1.10 "Wardrobe"
 
-A small one, mostly about dressing up and moving in properly. It's a beta, so 0.1.9 is still the latest release.
+A small one, mostly about dressing up and moving in properly.
 
 ### Let it snow
 
