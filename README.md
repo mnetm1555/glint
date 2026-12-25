@@ -90,11 +90,11 @@ Scanned on 25 December 2026. The links show the current result, which can change
 | File | Scanners that flagged it |
 | --- | --- |
 | Windows, plain `.exe` | [0 of 69](https://www.virustotal.com/gui/file/9a1e491b8adf31297bbb7cc4548f9cc0fdbee0f62bb480f8a734b2004539adf2) |
-| Windows, setup | [3 of 70](https://www.virustotal.com/gui/file/01e9f2d0b7d98c9596b35205339a4085eff895eb8fc91b461207cca06724c65d): Microsoft, SecureAge and Trapmine |
+| Windows, setup | [2 of 69](https://www.virustotal.com/gui/file/01e9f2d0b7d98c9596b35205339a4085eff895eb8fc91b461207cca06724c65d): SecureAge and Trapmine |
 | Mac, `.dmg` | [0 of 62](https://www.virustotal.com/gui/file/c2ea1566e50a91b3985f32118f68cd794ce1e4442624602d03d0a84b140b12d9) |
 | Fedora, `.rpm` | [0 of 62](https://www.virustotal.com/gui/file/1adc12bc2bfef1669d475dd9faae39fc52998d3ac66e02115ee9d28b05769b7f) |
 
-**About the three warnings:** the setup installs exactly the same program as the plain `.exe`, which no scanner flagged. That points to a false alarm about the installer around it, which is new and unsigned, but it isn't proof. Microsoft Defender may block the setup. If it does, leave your antivirus on and use the plain `.exe`. It was reported to Microsoft as a false alarm on 25 December, and there's no answer yet. The installer's [source](https://github.com/mnetm1555/glint/blob/v0.1.10/windows/setup.nsi) is public.
+**About the two warnings:** the setup installs exactly the same program as the plain `.exe`, which no scanner flagged. Microsoft's scanner flagged the setup at first too. Microsoft then checked the file, found that it isn't malware or an unwanted app, and removed the detection on 25 December. SecureAge and Trapmine still flag it. That's probably a false alarm about the installer, which is new and unsigned, but it isn't proof. If Microsoft Defender still blocks the setup, update its definitions in Windows Security and try again, or use the plain `.exe`. Leave your antivirus on. The installer's [source](https://github.com/mnetm1555/glint/blob/v0.1.10/windows/setup.nsi) is public.
 
 ### Getting past the warnings
 
