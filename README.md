@@ -126,6 +126,14 @@ Known limits:
 
 Keep a copy of any world you'd be sad to lose.
 
+### Testers wanted
+
+Nobody has completed a Microsoft sign-in with a real account yet. If you own Minecraft: Java Edition, you can help by trying it.
+
+Sign-in won't work until Glint has a client ID that Mojang has approved, and it doesn't have one yet. If you already have an approved ID of your own, paste it into the Microsoft window and you can test now.
+
+Send the result through the [test report form](https://github.com/mnetm1555/glint/issues/new?template=test-report.yml). Under "Anything else?", say whether you used the browser button, the QR code or the short code, and copy any error message. Leave out your password, email address and sign-in codes.
+
 ## Contributing
 
 Found a bug? Use the [bug form](https://github.com/mnetm1555/glint/issues/new?template=bug.yml), and attach `game.log` if Minecraft crashed. Ideas go in [Discussions](https://github.com/mnetm1555/glint/discussions), where others can vote on them. If you have a Windows PC or a Fedora machine, half an hour with the [Windows](docs/testing-windows.md) or [Fedora](docs/testing-fedora.md) test list helps more than anything else right now.
