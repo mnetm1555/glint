@@ -154,7 +154,7 @@ Glint is new. 0.1.10 is the current release, and this is how far testing has got
 | --- | --- | --- |
 | macOS, on an M1 | Installing, Fabric, NeoForge, mods, a modpack, Java, accessibility, the extras in 0.1.9 | Older versions of macOS |
 | Fedora 45, in a virtual machine | The package, Fabric, NeoForge, mods, accessibility, the extras in 0.1.9 | A real graphics card, sound, the file chooser |
-| Windows 11 | 0.1.8 runs well on a real PC. Installing, Fabric, playing in a world and quitting were checked one by one with 0.1.3 | The installer, everything since 0.1.9, NeoForge, mods |
+| Windows 11 | The 0.1.10 setup works on a real PC, and so did 0.1.8. Installing, Fabric, playing in a world and quitting were checked one by one with 0.1.3 | Moving the game files, NeoForge, mods, and the rest of what's new since 0.1.9 |
 
 Known limits:
 
