@@ -19,7 +19,7 @@ Each of them sees your IP address, as any website does. A modpack can also have 
 
 ## What stays on your computer
 
-Player names, settings, worlds, mods and downloads are in Glint's folder. The [guide](docs/guide.md#your-files) says where that is on each system.
+Player names, settings, worlds, mods and downloads are in Glint's folder. The big files can also be in a folder you chose under Game files. The [guide](docs/guide.md#your-files) says where that is on each system.
 
 A supporter code is checked on your computer and saved with your settings. Glint doesn't send it anywhere. A skin you choose for Glint is copied into its folder and stays there.
 

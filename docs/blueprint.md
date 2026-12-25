@@ -2,7 +2,7 @@
 
 ![Blueprint: a Mac window and a Windows and Fedora window above one shared core](images/blueprint.svg)
 
-Glint 0.1.10 is 8,276 lines of Rust, tests included. Half of that is shared by all three systems. The two windows draw things and pass on clicks, and the shared half decides what a click does.
+Glint 0.1.10 is 8,710 lines of Rust, tests included. Half of that is shared by all three systems. The two windows draw things and pass on clicks, and the shared half decides what a click does.
 
 | Part | Lines | Job |
 | --- | --: | --- |

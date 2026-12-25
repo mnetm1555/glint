@@ -1,8 +1,8 @@
 use super::{Context, Result};
-use std::path::{Component, Path, PathBuf};
+use std::{path::{Component, Path, PathBuf}, sync::RwLock};
 
-/// Everything the launcher writes lives here. `GLINT_HOME` overrides it for tests.
-pub fn root() -> PathBuf {
+/// Settings, sign-ins and skins live here. `GLINT_HOME` overrides it for tests.
+pub fn home() -> PathBuf {
     if let Some(p) = std::env::var_os("GLINT_HOME") {
         return p.into();
     }
@@ -12,6 +12,28 @@ pub fn root() -> PathBuf {
     std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|p| p.is_absolute())
         .unwrap_or_else(|| home.join(".local/share")).join("glint")
 }
+/// The folder chosen for the game files, once it has been looked up.
+static CHOSEN: RwLock<Option<Option<PathBuf>>> = RwLock::new(None);
+fn note() -> PathBuf { home().join("folder.txt") }
+pub fn chosen() -> Option<PathBuf> {
+    if let Some(c) = &*CHOSEN.read().unwrap() { return c.clone(); }
+    let c = std::fs::read_to_string(note()).ok().map(|s| PathBuf::from(s.trim_end_matches(['\r', '\n']))).filter(|p| p.is_absolute());
+    CHOSEN.write().unwrap().insert(c).clone()
+}
+pub fn choose(to: Option<&Path>) -> Result<()> {
+    match to {
+        Some(p) => write(&note(), p.to_str().ok_or("Glint can't use a folder with that name.")?.as_bytes())?,
+        None => if note().exists() { std::fs::remove_file(note()).context("Couldn't save the choice")? },
+    }
+    *CHOSEN.write().unwrap() = Some(to.map(Into::into));
+    Ok(())
+}
+/// What to say when the chosen folder has gone, for example with a drive that was unplugged.
+pub fn missing() -> Option<String> {
+    chosen().filter(|p| !p.is_dir()).map(|p| format!("The game files folder isn't there: {}. Connect its drive, or pick a folder under Game files in Settings.", p.display()))
+}
+/// Minecraft, worlds, mods and Java live here: the chosen folder, or the same one as everything else.
+pub fn root() -> PathBuf { chosen().unwrap_or_else(home) }
 pub fn meta() -> PathBuf { root().join("meta") }
 pub fn libraries() -> PathBuf { root().join("libraries") }
 pub fn assets() -> PathBuf { root().join("assets") }
@@ -30,6 +52,8 @@ pub fn join(base: &Path, rel: &str) -> Result<PathBuf> {
 }
 
 pub fn write(path: &Path, data: &[u8]) -> Result<()> {
+    // Otherwise an unplugged drive's folder would be made again, empty, on the main one.
+    if let Some(m) = missing() && path.starts_with(root()) { return Err(m); }
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d).context(format!("Couldn't create {}", d.display()))?;
     }

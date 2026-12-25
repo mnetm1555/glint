@@ -69,7 +69,7 @@ impl Glint {
         let rows = (self.cfg.instances.len() as f32 * 56.).clamp(56., 336.);
         let r = match kind {
             Panel::Instances => at(x, above(rows + 74.), 336., rows + 74.),
-            Panel::Settings => at(all.width() - x - 336., above(476.), 336., 476.),
+            Panel::Settings => at(all.width() - x - 336., above(512.), 336., 512.),
             Panel::Access => at(all.width() - x - 336., above(262.), 336., 262.),
             Panel::Microsoft | Panel::Ely => { let h = self.login_height(kind); at(((all.width() - 340.) / 2.).round(), above(h), 340., h) }
             Panel::Supporter => { let h = self.supporter_height(); at(((all.width() - 340.) / 2.).round(), above(h), 340., h) }
@@ -218,14 +218,15 @@ impl Glint {
             else if toggle(ui, pos2(l + w - 63., t + 199.5), "Boost FPS", self.seen.boost) { self.toggle_boost(inst); }
         }
 
-        card(ui, at(l, t + 248., w, 144.));
-        for (i, (name, symbol)) in [("Accessibility", Icon::Access), ("Open mods folder", Icon::Puzzle), ("Open game folder", Icon::Folder), ("Repair and update this instance", Icon::Refresh)].into_iter().enumerate() {
+        card(ui, at(l, t + 248., w, 180.));
+        for (i, (name, symbol)) in [("Accessibility", Icon::Access), ("Open mods folder", Icon::Puzzle), ("Open game folder", Icon::Folder), ("Repair and update this instance", Icon::Refresh), ("Game files", Icon::Drive)].into_iter().enumerate() {
             let row = at(l, t + 248. + i as f32 * 36., w, 36.);
             let res = press(ui, row, name);
             icon(ui, pos2(l + 22., row.center().y), symbol, 16., white(0.8));
             text(ui, at(l + 42., row.top(), 240., 36.), name, Weight::Medium.size(14.), white(1.), Align::Min);
             if i > 0 { hairline(ui, l + 42., row.top(), w - 42.); }
             if i == 0 { if res.clicked() { self.show(Some(Panel::Access)); } continue; }
+            if i == 4 { if res.clicked() { self.alert = Some(super::Alert::GameFiles); } continue; }
             let Some(inst) = self.instance().filter(|_| res.clicked()) else { continue };
             match i {
                 3 => if !self.status.busy() { install::forget(&inst); self.changed(); self.show(None); },
@@ -236,8 +237,8 @@ impl Glint {
                 }
             }
         }
-        text(ui, at(l + 14., t + 403., 200., 18.), "Microsoft client ID", Weight::Medium.size(12.), white(0.7), Align::Min);
-        let res = field(ui, at(l + 4., t + 426., w - 8., 34.), &mut self.cfg.client_id, "Paste from Azure", false);
+        text(ui, at(l + 14., t + 439., 200., 18.), "Microsoft client ID", Weight::Medium.size(12.), white(0.7), Align::Min);
+        let res = field(ui, at(l + 4., t + 462., w - 8., 34.), &mut self.cfg.client_id, "Paste from Azure", false);
         if res.changed() { self.cfg.client_id = self.cfg.client_id.trim().into(); self.save(); }
     }
 

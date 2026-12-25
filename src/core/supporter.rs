@@ -74,7 +74,7 @@ impl Config {
     }
 }
 
-pub fn own_skin() -> PathBuf { paths::root().join("skins/own.png") }
+pub fn own_skin() -> PathBuf { paths::home().join("skins/own.png") }
 /// Keeps a copy, so the skin stays when the original file moves.
 pub fn set_own_skin(from: &Path) -> Result<()> { paths::write(&own_skin(), &skin_file(from)?.0) }
 /// A skin's bytes and whether its arms are slim, or what is wrong with the file.

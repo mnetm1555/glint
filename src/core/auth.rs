@@ -269,7 +269,7 @@ fn profile(s: &Session) -> Attempt<Account> {
 }
 
 pub fn skin_path(uuid: &str) -> std::path::PathBuf {
-    super::paths::root().join("skins").join(format!("{uuid}.png"))
+    super::paths::home().join("skins").join(format!("{uuid}.png"))
 }
 fn save_skin(uuid: &str, url: &str) {
     if let Ok(b) = net::get_bytes(&url.replacen("http://", "https://", 1)) {

@@ -5,7 +5,7 @@ mod sheets;
 mod supporter;
 mod system;
 
-use crate::{access, core::{auth, boost, ely, config::{Account, Config, Instance, Kind, Loader}, install, meta::Catalog, mods::{self, Local, Manual}, paths, supporter as thanks}, jobs::{self, Login, Pack, Results, Shared, Status}, eggs::{self, Eggs}, skin::{self, Pose, Skin, Stand}};
+use crate::{access, core::{auth, boost, ely, config::{Account, Config, Instance, Kind, Loader}, folder, install, meta::Catalog, mods::{self, Local, Manual}, paths, supporter as thanks}, jobs::{self, Login, Pack, Results, Shared, Status}, eggs::{self, Eggs}, skin::{self, Pose, Skin, Stand}};
 use draw::*;
 pub use system::{open_with_desktop, trash};
 use system::system_fonts;
@@ -25,11 +25,13 @@ pub enum Panel { Instances, New, Accounts, Settings, Access, Mods, Microsoft, El
 pub enum Alert { DeleteInstance(Instance), RemoveAccount(Account), RemoveMod(Local), Notice(String, String),
     /// The list of speed mods: for an instance, or for the one being made.
     Boost(Option<Instance>, boost::Picks),
+    /// Where the game files are, and what can be done about it.
+    GameFiles,
     /// A skin to send to Minecraft, and whether its arms are slim.
     Skin(Account, Vec<u8>, bool) }
 
 /// Answers from the desktop's file chooser, which runs on its own thread.
-pub enum Picked { Mods(Instance, bool, Vec<PathBuf>), Pack(PathBuf), Fonts(FontDefinitions), Skin(Option<Account>, PathBuf) }
+pub enum Picked { Mods(Instance, bool, Vec<PathBuf>), Pack(PathBuf), Fonts(FontDefinitions), Skin(Option<Account>, PathBuf), Folder(PathBuf) }
 
 /// What the window needs from disk, read again only when something changed.
 #[derive(Default)]
@@ -141,6 +143,7 @@ impl Glint {
         access::choose(cfg.calm, cfg.contrast);
         std::thread::spawn(access::ask_system);
         let shared = Shared::default();
+        jobs::check_folder(&shared);
         jobs::load_catalog(&shared);
         if let Some(i) = cfg.instance(None) { jobs::warm_up(i); }
         let picked = channel();
@@ -200,6 +203,15 @@ impl Glint {
             }
         });
     }
+    fn pick_folder(&self, ctx: &egui::Context) {
+        let (tx, ctx) = (self.picked.0.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            if let Some(f) = rfd::FileDialog::new().set_title("Choose a folder for Minecraft, worlds, mods and Java").pick_folder() {
+                let _ = tx.send(Picked::Folder(f));
+                ctx.request_repaint();
+            }
+        });
+    }
     pub fn pick_pack(&self, ctx: &egui::Context) {
         let (tx, ctx) = (self.picked.0.clone(), ctx.clone());
         std::thread::spawn(move || {
@@ -213,6 +225,7 @@ impl Glint {
         while let Ok(p) = self.picked.1.try_recv() {
             match p {
                 Picked::Fonts(f) => ctx.set_fonts(f),
+                Picked::Folder(f) => jobs::plan_folder(&self.shared, Some(f)),
                 Picked::Skin(a, f) => self.use_skin(a, f),
                 Picked::Pack(f) => jobs::install_pack(&self.shared, jobs::PackFrom::File(f)),
                 Picked::Mods(i, from_menu, files) => {
@@ -285,7 +298,7 @@ impl Glint {
     }
 
     fn press_play(&mut self) {
-        if self.status == Status::Installing { return jobs::cancel_install(&self.shared); }
+        if matches!(self.status, Status::Installing | Status::Moving) { return jobs::cancel_install(&self.shared); }
         if self.status.busy() { return; }
         let Some(account) = self.cfg.account().cloned() else { return self.show(Some(Panel::Accounts)) };
         let Some(inst) = self.instance() else { return jobs::load_catalog(&self.shared) };
@@ -508,13 +521,16 @@ impl Glint {
             Status::Installing => ("Checking files".to_string(), Icon::Close),
             Status::Starting => ("Starting".into(), Icon::Wait),
             Status::Playing => ("Playing".into(), Icon::Game),
+            Status::Moving if f >= 1. => ("Finishing".into(), Icon::Close),
+            Status::Moving if f > 0. => (format!("Moving {:.0}%", f * 100.), Icon::Close),
+            Status::Moving => ("Moving files".into(), Icon::Close),
         };
-        let name = if self.status == Status::Installing { "Cancel download" } else { "Play" };
+        let name = match self.status { Status::Installing => "Cancel download", Status::Moving => "Stop moving files", _ => "Play" };
         let res = self.pill(ui, r, name);
         let k = if res.is_pointer_button_down_on() { 0.7 } else { 1. };
         let paint = supporter::paint(self.cfg.looks().paint);
         if ready { ui.painter().rect_filled(r, 17, paint.gamma_multiply(k)); }
-        if self.status == Status::Installing {
+        if matches!(self.status, Status::Installing | Status::Moving) {
             let done = Rect::from_min_size(r.min, vec2(r.width() * f, r.height()));
             ui.painter().with_clip_rect(done).rect_filled(r, 17, paint.gamma_multiply(0.45));
         }
@@ -569,10 +585,30 @@ impl Glint {
             }
             return;
         }
+        let plan = self.shared.lock().unwrap().folder_ask.clone();
+        if let Some(p) = plan {
+            let (title, message) = p.question();
+            let buttons: &[_] = if p.found { &[("Use This Folder", AMBER), ("Cancel", AMBER)] } else { &[("Move Files", AMBER), ("Start Empty There", AMBER), ("Cancel", AMBER)] };
+            match self.ask(ui, all, 330., title, &message, buttons, true) {
+                None => {}
+                Some(n) if buttons[n].0 == "Cancel" => jobs::update(&self.shared, |s| s.folder_ask = None),
+                Some(n) => { self.show(None); jobs::change_folder(&self.shared, p.clone(), p.found || n == 1); }
+            }
+            return;
+        }
+        if let Some(Alert::GameFiles) = self.alert {
+            let mut buttons = vec![("Choose Another Folder", AMBER), ("Cancel", AMBER)];
+            if paths::chosen().is_some() { buttons.insert(1, ("Use the Usual Folder", AMBER)); }
+            if let Some(n) = self.ask(ui, all, 330., "Game files", &folder::about(), &buttons, true) {
+                self.alert = None;
+                match buttons[n].0 { "Cancel" => {} "Use the Usual Folder" => jobs::plan_folder(&self.shared, None), _ => self.pick_folder(ui.ctx()) }
+            }
+            return;
+        }
         // Waits its turn, so it can't replace a question or take a click meant for a new instance.
         if self.alert.is_none() && self.open != Some(Panel::New) && let Some((title, message)) = jobs::next_boosted(&self.shared) { self.alert = Some(Alert::Notice(title, message)); }
         let (title, message, verb) = match &self.alert {
-            None => return,
+            None | Some(Alert::GameFiles) => return,
             Some(Alert::Notice(t, m)) => (t.clone(), m.clone(), None),
             Some(Alert::Boost(i, picks)) => { let (i, picks) = (i.clone(), *picks); return self.ask_mods(ui, all, i, picks); }
             Some(Alert::Skin(a, _, slim)) => ("Change your Minecraft skin?".into(), jobs::skin_question(a, *slim), Some("Change")),
@@ -646,7 +682,7 @@ impl Glint {
     }
     fn carry_out(&mut self, a: Alert) {
         match a {
-            Alert::Notice(..) => {}
+            Alert::Notice(..) | Alert::GameFiles => {}
             Alert::Skin(a, png, slim) => jobs::change_skin(&self.shared, auth::client_id(&self.cfg.client_id), a, png, slim),
             Alert::Boost(Some(i), picks) => jobs::boost(&self.shared, i, picks),
             Alert::Boost(None, picks) => self.form.pick(picks),

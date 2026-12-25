@@ -22,6 +22,7 @@ It's written in Rust, with no Electron or web view underneath. The Mac download 
 - **Speed mods.** One box adds Sodium, Lithium and three more, and you choose which.
 - **Accessibility.** Less flashing and motion, higher contrast, and names on buttons and switches for screen readers.
 - **Your player.** The ••• next to your name can change the skin other players see, if you have a Microsoft account that owns the game. The guide says [how to get a skin as a file](docs/guide.md#getting-a-skin-as-a-file). New in 0.1.9.
+- **Your choice of drive.** Minecraft, worlds, mods and Java can live in any folder, and Glint moves them there for you.
 - **Offline start.** Once an instance is installed, an offline account can start it without a connection.
 
 There are also a few things it doesn't mention anywhere in the app. Try clicking your player, or [read the spoilers](docs/easter-eggs.md).
@@ -74,13 +75,13 @@ Boost FPS only manages files it added. If you already run your own Sodium build,
 | | Setup (`...-Windows-Setup.exe`) | Plain (`...-Windows.exe`) |
 | --- | --- | --- |
 | Best for | Most people | Trying Glint, or keeping it on a USB stick |
-| Installing | Follow a few steps, no administrator needed | None, double-click and it opens |
+| Installing | Asks for administrator rights, then a few steps. For everyone on the PC or only for you | None, double-click and it opens |
 | Start menu | Yes, and a desktop shortcut if you want one | No |
 | Updating | Run the newer setup | Replace the file with the newer one |
 | Removing | Settings, Apps, Installed apps | Delete the file |
 | Download | 7 MB | 17 MB |
 
-Worlds, mods and settings are in `%APPDATA%\Glint` with either one. You can switch from one to the other and keep everything, and removing Glint leaves that folder alone.
+Worlds, mods and settings are in `%APPDATA%\Glint` with either one, unless you [choose another folder](docs/guide.md#another-folder-or-drive) in Glint. You can switch from one to the other and keep everything, and removing Glint leaves that folder alone.
 
 The builds aren't signed with a paid developer certificate, so macOS blocks the first start. Either open System Settings, Privacy & Security and press Open Anyway, or clear the download mark in Terminal:
 
@@ -128,7 +129,7 @@ cd glint
 ./bundle.sh
 ```
 
-`windows.sh` and `rpm.sh` cross-compile the other two with Zig. `cargo test` runs 43 tests in well under a second. [Building Glint](docs/building.md) has the details, a map of the source, and the command line options for starting an instance without the window.
+`windows.sh` and `rpm.sh` cross-compile the other two with Zig. `cargo test` runs 44 tests in well under a second. [Building Glint](docs/building.md) has the details, a map of the source, and the command line options for starting an instance without the window.
 
 ## Status
 

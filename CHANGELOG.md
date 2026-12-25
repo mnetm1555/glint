@@ -6,7 +6,7 @@
 
 ## 0.1.10 "Wardrobe"
 
-A small one, mostly about dressing up and moving in properly.
+A small one, mostly about dressing up and moving in properly. The Game files setting was added a little later on the same day, so if yours doesn't have it, download 0.1.10 again.
 
 ### Let it snow
 
@@ -16,9 +16,15 @@ Customize Player has a Snow switch under Sparkles. Snowflakes drift down around 
 
 A fair question, and Customize Player now has a link that answers it. It opens the part of the guide about finding the skin you already wear, making a new one, and why Glint sometimes says a picture isn't a skin.
 
+### Your drive, your rules
+
+Settings has a new row, Game files. It lets you choose where Minecraft, worlds, mods and Java live, which is the part that gets big. Got a roomy second drive? Send them there.
+
+Glint offers to move what you already have. On the same drive that takes a moment. To another drive it copies everything first, and only deletes the old files once every new one has arrived. You can stop halfway and nothing is lost. If you unplug that drive later, Glint says so instead of quietly starting over with empty worlds.
+
 ### Real installers
 
-- **Windows** has a setup program. It puts Glint in the Start menu, can add a desktop shortcut, and needs no administrator. You can remove Glint again under Installed apps, and your worlds stay. Thanks to compression it's 7 MB, while the plain `.exe` is 17.
+- **Windows** has a setup program. It puts Glint in the Start menu and can add a desktop shortcut. It asks for administrator rights, so it can install for everyone on the PC, in Program Files. You can also install it only for yourself. Remove it again under Installed apps, and your worlds stay. Thanks to compression it's 7 MB, while the plain `.exe` is 17.
 - **Mac** has a `.dmg`: open it and drag Glint onto Applications.
 - **Fedora** already had a proper package, so nothing changes there.
 

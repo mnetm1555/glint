@@ -50,7 +50,7 @@ mod store {
     use std::ptr::{null, null_mut};
     use windows_sys::Win32::{Foundation::LocalFree, Security::Cryptography::*};
 
-    fn file(key: &str) -> Result<std::path::PathBuf> { paths::join(&paths::root().join("sign-ins"), key) }
+    fn file(key: &str) -> Result<std::path::PathBuf> { paths::join(&paths::home().join("sign-ins"), key) }
     fn convert(data: &[u8], encrypt: bool) -> Option<Vec<u8>> {
         let input = CRYPT_INTEGER_BLOB { cbData: data.len().try_into().ok()?, pbData: data.as_ptr().cast_mut() };
         let mut out = CRYPT_INTEGER_BLOB { cbData: 0, pbData: null_mut() };

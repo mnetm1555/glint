@@ -160,7 +160,7 @@ fn toggle_boost(on: bool) {
 }
 
 fn settings() -> Open {
-    let (w, h) = (336., 476.);
+    let (w, h) = (336., 512.);
     let (view, c) = frosted(rect(0., 0., w, h), 20.);
     let cfg = app().cfg.borrow().clone();
     let mut handlers = vec![];
@@ -205,7 +205,7 @@ fn settings() -> Open {
         }
     }
 
-    let links = card(&c, rect(12., 248., w - 24., 144.));
+    let links = card(&c, rect(12., 248., w - 24., 180.));
     let link = |i: f64, title: &str, symbol: &str, go: fn()| {
         let row = flipped(rect(0., i * 36., w - 24., 36.));
         icon(&row, rect(10., 6., 24., 24.), symbol, 13., &white(0.8));
@@ -226,8 +226,10 @@ fn settings() -> Open {
         }
     });
 
-    label(&c, rect(26., 404., 200., 16.), "Microsoft client ID", &font(12., medium()), &white(0.7));
-    let id = field(&c, rect(16., 426., w - 32., 34.), "Microsoft client ID", false);
+    link(4., "Game files", "internaldrive", || app().game_files());
+
+    label(&c, rect(26., 440., 200., 16.), "Microsoft client ID", &font(12., medium()), &white(0.7));
+    let id = field(&c, rect(16., 462., w - 32., 34.), "Microsoft client ID", false);
     id.setStringValue(&NSString::from_str(&cfg.client_id));
     id.setPlaceholderString(Some(&NSString::from_str("Paste from Azure")));
     id.setFont(Some(&font(12., regular())));

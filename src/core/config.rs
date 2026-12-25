@@ -157,8 +157,9 @@ impl Default for Config {
 }
 
 impl Config {
-    fn path() -> std::path::PathBuf { paths::root().join("config.json") }
+    fn path() -> std::path::PathBuf { paths::home().join("config.json") }
     pub fn load() -> Self {
+        super::folder::recover();
         let Ok(bytes) = std::fs::read(Self::path()) else { return Self::default() };
         serde_json::from_slice::<Self>(&bytes).map(Self::upgrade).unwrap_or_else(|_| {
             // Keep the unreadable file so nobody loses their account list to a typo.

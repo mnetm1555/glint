@@ -149,6 +149,18 @@ Your first instance lives in `game` inside that folder, with its mods in a folde
 
 To back up a world, copy its folder out of `saves` while Minecraft is closed.
 
+### Another folder or drive
+
+*New in 0.1.10.* Under Game files in Settings you can choose where Minecraft, worlds, mods and Java live. Settings, accounts and skins stay in the folder from the table.
+
+1. Close Minecraft, open Settings and press Game files, then Choose Another Folder.
+2. Pick an empty folder. If there are other files in it, Glint makes a folder called `Glint` inside.
+3. Choose Move Files to take everything along. Start Empty There leaves your files where they are and begins with none in the new folder.
+
+On another drive, Glint copies first and deletes the old files at the end, so the new drive needs enough space for all of them. The Play button shows how far it is. Pressing it stops the move, and everything stays in the old folder.
+
+Use the Usual Folder brings the files back. If the folder is on a drive you've unplugged, Glint tells you and won't start the game until the drive is back or you pick another folder. If you picked a folder that already has Glint's files, for example after reinstalling Windows, Glint offers to use those.
+
 Glint never reads or changes the official launcher's folder. Worlds you made there won't show up until you copy them over.
 
 ## Problems

@@ -62,6 +62,7 @@ body:
         - label: "15. Accessibility (0.1.6): both switches do what they say"
         - label: "16. Player and heart (0.1.9): Customize Player, a wrong code, the backgrounds"
         - label: "17. 0.1.10: the installer on Windows, or Snow and the memory slider on Fedora"
+        - label: "18. Game files (0.1.10): moved to another folder and back"
   - type: checkboxes
     id: failed
     attributes:
@@ -84,6 +85,7 @@ body:
         - label: "15. Accessibility (0.1.6): both switches do what they say"
         - label: "16. Player and heart (0.1.9): Customize Player, a wrong code, the backgrounds"
         - label: "17. 0.1.10: the installer on Windows, or Snow and the memory slider on Fedora"
+        - label: "18. Game files (0.1.10): moved to another folder and back"
   - type: textarea
     id: problems
     attributes:

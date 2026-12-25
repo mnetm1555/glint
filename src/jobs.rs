@@ -1,12 +1,12 @@
 //! Work that must not block the window. The interface polls `Shared` once per frame.
-use crate::core::{Result, auth::{self, DeviceCode}, boost, ely, config::{Account, Config, Instance, Kind}, install, launch, meta::Catalog, mods::{self, Hit, Manual}, packs, net::{CANCELLED, Progress}, paths};
+use crate::core::{Result, auth::{self, DeviceCode}, boost, ely, folder, config::{Account, Config, Instance, Kind}, install, launch, meta::Catalog, mods::{self, Hit, Manual}, packs, net::{CANCELLED, Progress}, paths};
 use std::{collections::HashMap, io::{Read, Seek, SeekFrom}, sync::{Arc, Mutex, atomic::Ordering::Relaxed}, thread, time::Duration};
 
 /// What the heart button says until there is a page to open.
 pub const DONATE: (&str, &str) = ("Coming soon", "There's no way to donate yet. Thank you for wanting to!");
 
 #[derive(Clone, PartialEq, Debug, Default)]
-pub enum Status { #[default] Idle, Preparing, Installing, Starting, Playing, Failed(String) }
+pub enum Status { #[default] Idle, Preparing, Installing, Starting, Playing, Moving, Failed(String) }
 impl Status {
     pub fn busy(&self) -> bool { !matches!(self, Self::Idle | Self::Failed(_)) }
 }
@@ -46,6 +46,8 @@ pub struct JavaAsk { pub version: String, pub major: u32, pub mb: u64 }
 
 #[derive(Default)]
 pub struct State {
+    /// A folder someone picked for the game files, waiting for their answer.
+    pub folder_ask: Option<folder::Plan>,
     pub java_ask: Option<JavaAsk>,
     pub java_answer: Option<bool>,
     pub pack: Pack,
@@ -71,6 +73,48 @@ pub fn update(s: &Shared, f: impl FnOnce(&mut State)) {
     s.revision += 1;
 }
 
+/// Looks at a folder picked for the game files; None is the usual one. The question about it follows.
+pub fn plan_folder(s: &Shared, picked: Option<std::path::PathBuf>) {
+    let s = s.clone();
+    thread::spawn(move || match folder::plan(picked.as_deref()) {
+        Ok(p) => update(&s, |s| s.folder_ask = Some(p)),
+        Err(e) => update(&s, |s| s.mods.boosted.push(("Couldn't use that folder".into(), e))),
+    });
+}
+/// Moves the game files, or with `stay` only starts using the other folder.
+pub fn change_folder(s: &Shared, plan: folder::Plan, stay: bool) {
+    {
+        let mut s = s.lock().unwrap();
+        s.folder_ask = None;
+        s.revision += 1;
+        if s.status.busy() || !s.mods.boosting.is_empty() || matches!(s.pack, Pack::Working(..)) {
+            s.mods.boosted.push(("Glint is busy".into(), "Close Minecraft, or wait until the download is done, and try again.".into()));
+            return;
+        }
+        s.status = Status::Moving;
+        s.progress = Arc::new(Progress::default());
+        s.progress.total.store(plan.bytes, Relaxed);
+    }
+    let s = s.clone();
+    thread::spawn(move || {
+        let p = s.lock().unwrap().progress.clone();
+        let done = if stay { folder::switch(&plan.to).map(|_| None) } else { folder::relocate(&plan.to, &p) };
+        let place = plan.to.display();
+        let say = match done {
+            Ok(Some(warning)) => Some(("Files moved", warning)),
+            Ok(None) if stay => Some(("Folder changed", format!("Glint now uses {place}."))),
+            Ok(None) => Some(("Files moved", format!("They are in {place} now."))),
+            Err(e) if e == CANCELLED => Some(("Stopped", "Everything is still in the old folder.".into())),
+            Err(e) => Some(("Couldn't move the files", e)),
+        };
+        update(&s, |s| { s.status = Status::Idle; if let Some((t, m)) = say { s.mods.boosted.push((t.into(), m)); } });
+        load_catalog(&s);
+    });
+}
+/// Says at the start when the drive with the game files isn't connected.
+pub fn check_folder(s: &Shared) {
+    if let Some(m) = paths::missing() { update(s, |s| s.mods.boosted.push(("Game files not found".into(), m))); }
+}
 pub fn load_catalog(s: &Shared) {
     let s = s.clone();
     thread::spawn(move || {
@@ -109,6 +153,7 @@ pub fn play(s: &Shared, cfg: Config, account: Account, inst: Instance) {
 }
 
 fn run(s: &Shared, cfg: &Config, account: &Account, inst: &Instance, p: &Arc<Progress>) -> Result<()> {
+    if let Some(m) = paths::missing() { return Err(m); }
     let version = inst.version.as_str();
     let set = |st: Status| update(s, |s| s.status = st);
     let (token, agent) = match account.kind {
@@ -266,7 +311,7 @@ pub fn is_boosting(s: &Shared, i: &Instance) -> bool { s.lock().unwrap().mods.bo
 /// The next message about speed mods. Call it only when nothing else is asking the person something.
 pub fn next_boosted(s: &Shared) -> Option<(String, String)> {
     let mut s = s.lock().unwrap();
-    if s.java_ask.is_some() || s.mods.boosted.is_empty() { None } else { Some(s.mods.boosted.remove(0)) }
+    if s.java_ask.is_some() || s.folder_ask.is_some() || s.mods.boosted.is_empty() { None } else { Some(s.mods.boosted.remove(0)) }
 }
 /// Adds the ticked speed mods. Ask first: this downloads files.
 /// Sends a skin to Minecraft and reports back in a message. The account's name is in it, as people can have several.

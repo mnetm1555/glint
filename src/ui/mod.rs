@@ -5,7 +5,7 @@ mod panels;
 mod supporter;
 mod widgets;
 
-use crate::{access, core::{auth, boost::{self, Picks}, config::{Account, Config, Instance, Loader}, install, paths, supporter as thanks}, jobs::{self, Login, Pack, Shared, Status}};
+use crate::{access, core::{auth, boost::{self, Picks}, config::{Account, Config, Instance, Loader}, folder, install, paths, supporter as thanks}, jobs::{self, Login, Pack, Shared, Status}};
 use block2::RcBlock;
 use objc2::{DefinedClass, AnyThread, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::ProtocolObject, sel};
 use objc2_app_kit::*;
@@ -24,6 +24,7 @@ struct AlertButton<'a> { text: &'a str, color: Retained<NSColor>, weight: f64, a
 
 pub struct App {
     java_asked: Cell<bool>,
+    folder_asked: Cell<bool>,
     pub cfg: RefCell<Config>,
     pub shared: Shared,
     window: Retained<NSWindow>,
@@ -194,7 +195,7 @@ impl App {
         window.setTitle(&NSString::from_str("Glint"));
         window.setTitlebarAppearsTransparent(true);
         window.setTitleVisibility(NSWindowTitleVisibility::Hidden);
-        window.setContentMinSize(CGSize::new(860., 580.));
+        window.setContentMinSize(CGSize::new(860., 620.));
         window.setAppearance(NSAppearance::appearanceNamed(unsafe { NSAppearanceNameDarkAqua }).as_deref());
 
         let root: Retained<Root> = unsafe { msg_send![super(Root::alloc(mtm()).set_ivars(Cell::new(None))), initWithFrame: frame] };
@@ -271,12 +272,13 @@ impl App {
         access::choose(cfg.calm, cfg.contrast);
         restyle();
         let shared = Shared::default();
+        jobs::check_folder(&shared);
         jobs::load_catalog(&shared);
         if let Some(i) = cfg.instance(None) { jobs::warm_up(i); }
         let app = Box::leak(Box::new(App {
             cfg: RefCell::new(cfg), shared, window, root, shade, numerals, loader, player,
             skin: RefCell::new(Skin::generated("")), skin_of: RefCell::new(None),
-            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), heart, dots, account, account_face: RefCell::new(None), badge, scene: Cell::new(scene), skins_seen: Cell::new(0),
+            version, play, play_fill, gear, mods, alert: RefCell::new(None), java_asked: Cell::new(false), folder_asked: Cell::new(false), heart, dots, account, account_face: RefCell::new(None), badge, scene: Cell::new(scene), skins_seen: Cell::new(0),
             toast, toast_dismissed: RefCell::new(None), open: RefCell::new(None),
             rebuild: Cell::new(false), revision: Cell::new(u64::MAX),
             yaw: Cell::new(skin::FRONT), look: Cell::new((0., 0.)), eggs: Default::default(), death: RefCell::new(None), player_frame: Default::default(), look_at: Cell::new((0., 0.)),
@@ -347,7 +349,7 @@ impl App {
         // Return presses Play, but on the death screen it means Respawn.
         if self.eggs.get().died(Instant::now()).is_some() { return self.egg(|e| e.respawn(Instant::now())); }
         let status = self.shared.lock().unwrap().status.clone();
-        if matches!(status, Status::Installing) { return jobs::cancel_install(&self.shared); }
+        if matches!(status, Status::Installing | Status::Moving) { return jobs::cancel_install(&self.shared); }
         if status.busy() { return; }
         let Some(account) = self.cfg.borrow().account().cloned() else { return self.show(Some(Panel::Accounts)) };
         let Some(inst) = self.instance() else { return jobs::load_catalog(&self.shared) };
@@ -488,16 +490,18 @@ impl App {
             Status::Installing => ("Downloading", "xmark"),
             Status::Starting => ("Starting", "hourglass"),
             Status::Playing => ("Playing", "gamecontroller.fill"),
+            Status::Moving => ("Moving files", "xmark"),
         };
         let ready = !status.busy();
         set_text(&self.play.title, text);
-        self.play.press.setAccessibilityLabel(Some(&NSString::from_str(if status == Status::Installing { "Cancel download" } else { text })));
+        self.play.press.setAccessibilityLabel(Some(&NSString::from_str(match status { Status::Installing => "Cancel download", Status::Moving => "Stop moving files", _ => text })));
         self.play.icon.setImage(symbol(symbol_name, 17., bold()).as_deref());
         let fg = if ready { ink() } else { rgba(1., 1., 1., 1.) };
         self.play.title.setTextColor(Some(&fg));
         self.play.icon.setContentTintColor(Some(&fg));
-        self.play.press.setEnabled(ready || status == Status::Installing);
-        self.play_fill.setHidden(!ready && status != Status::Installing);
+        let stoppable = matches!(status, Status::Installing | Status::Moving);
+        self.play.press.setEnabled(ready || stoppable);
+        self.play_fill.setHidden(!ready && !stoppable);
         let bar = if ready { play } else { play.colorWithAlphaComponent(0.45) };
         fill(&self.play_fill, &bar, 0.);
         if ready { self.play_fill.setFrame(rect(0., 0., 210., DOCK)); }
@@ -546,6 +550,8 @@ impl App {
             if self.java_asked.replace(ask.is_some()) != ask.is_some() {
                 match &ask { Some(j) => self.ask_for_java(j), None => self.close_alert() }
             }
+            let plan = self.shared.lock().unwrap().folder_ask.clone();
+            if self.folder_asked.replace(plan.is_some()) != plan.is_some() && let Some(p) = plan { self.ask_to_move(p); }
             self.refresh();
             let kind = self.open.borrow().as_ref().map(|o| o.kind);
             // A download starting or ending is no reason to interrupt someone typing.
@@ -555,10 +561,11 @@ impl App {
             else if let Some(k) = kind && !(stale && typing) { self.replace_panel(k); }
         }
         create::progress();
-        if status == Status::Installing {
+        if matches!(status, Status::Installing | Status::Moving) {
+            let moving = status == Status::Moving;
             let f = progress.fraction();
             let done = progress.total.load(Relaxed) > 0 && f >= 1.0;
-            set_text(&self.play.title, &if done { "Finishing".into() } else if f > 0. { format!("Downloading {:.0}%", f * 100.) } else { "Checking files".to_string() });
+            set_text(&self.play.title, &if done { "Finishing".into() } else if f > 0. { format!("{} {:.0}%", if moving { "Moving" } else { "Downloading" }, f * 100.) } else if moving { "Moving files".into() } else { "Checking files".to_string() });
             self.play_fill.setFrame(rect(0., 0., self.play.glass.frame().size.width * f, DOCK));
             self.place_play();
         }
@@ -646,6 +653,31 @@ impl App {
         self.pick_mods("Add speed mods?", &boost::question(Some(&i.name), i.loader), "Add", boost::picks(&i), move |p| jobs::boost(&app().shared, i.clone(), p));
     }
     /// Asks before a Java download. The install thread is waiting for the answer.
+    /// Game files in Settings: where they are, and what can be done about it.
+    pub fn game_files(&self) {
+        let button = |text, weight, act: Box<dyn Fn()>| vec![AlertButton { text, color: amber(), weight, act }];
+        let mut rows = vec![button("Choose Another Folder", semibold(), Box::new(|| {
+            let panel = NSOpenPanel::openPanel(mtm());
+            panel.setCanChooseFiles(false);
+            panel.setCanChooseDirectories(true);
+            panel.setCanCreateDirectories(true);
+            panel.setMessage(Some(&NSString::from_str("Choose a folder for Minecraft, worlds, mods and Java")));
+            if panel.runModal() != NSModalResponseOK { return; }
+            if let Some(p) = panel.URLs().iter().next().and_then(|u| u.path()) { jobs::plan_folder(&app().shared, Some(p.to_string().into())); }
+        }))];
+        if paths::chosen().is_some() { rows.push(button("Use the Usual Folder", regular(), Box::new(|| jobs::plan_folder(&app().shared, None)))); }
+        rows.push(button("Cancel", regular(), Box::new(|| {})));
+        self.alert_rows("Game files", &folder::about(), (330., 72.), rows, || {});
+    }
+    fn ask_to_move(&self, p: folder::Plan) {
+        let (title, message) = p.question();
+        let drop_it = || jobs::update(&app().shared, |s| s.folder_ask = None);
+        let button = |text, weight, act: Box<dyn Fn()>| vec![AlertButton { text, color: amber(), weight, act }];
+        let go = |stay: bool| -> Box<dyn Fn()> { let p = p.clone(); Box::new(move || { app().show(None); jobs::change_folder(&app().shared, p.clone(), stay) }) };
+        let rows = if p.found { vec![button("Use This Folder", semibold(), go(true)), button("Cancel", regular(), Box::new(drop_it))] }
+            else { vec![button("Move Files", semibold(), go(false)), button("Start Empty There", regular(), go(true)), button("Cancel", regular(), Box::new(drop_it))] };
+        self.alert_rows(title, &message, (330., 72.), rows, drop_it);
+    }
     fn ask_for_java(&self, j: &jobs::JavaAsk) {
         let answer = |yes: bool| jobs::update(&app().shared, |s| s.java_answer = Some(yes));
         self.alert_rows(
