@@ -146,7 +146,7 @@ Send the result through the [test report form](https://github.com/mnetm1555/glin
 
 ## Contributing
 
-Found a bug? Use the [bug form](https://github.com/mnetm1555/glint/issues/new?template=bug.yml), and attach `game.log` if Minecraft crashed. Ideas go in [Discussions](https://github.com/mnetm1555/glint/discussions), where others can vote on them. If you have a Windows PC or a Fedora machine, half an hour with the [Windows](docs/testing-windows.md) or [Fedora](docs/testing-fedora.md) test list helps more than anything else right now.
+Found a bug? Use the [bug form](https://github.com/mnetm1555/glint/issues/new?template=bug.yml), and attach `game.log` if Minecraft crashed. Once it's fixed, your report gets the label "solved: next version". Fixes are collected and released together. Ideas go in [Discussions](https://github.com/mnetm1555/glint/discussions), where others can vote on them. If you have a Windows PC or a Fedora machine, half an hour with the [Windows](docs/testing-windows.md) or [Fedora](docs/testing-fedora.md) test list helps more than anything else right now.
 
 ## Credits and license
 
