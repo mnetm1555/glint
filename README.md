@@ -115,11 +115,11 @@ cd glint
 ./bundle.sh
 ```
 
-`windows.sh` and `rpm.sh` cross-compile the other two with Zig. `cargo test` runs 42 tests in well under a second. [Building Glint](docs/building.md) has the details, a map of the source, and the command line options for starting an instance without the window.
+`windows.sh` and `rpm.sh` cross-compile the other two with Zig. `cargo test` runs 43 tests in well under a second. [Building Glint](docs/building.md) has the details, a map of the source, and the command line options for starting an instance without the window.
 
 ## Status
 
-Glint is new. 0.1.9 is the current release, and this is how far testing has got:
+Glint is new. 0.1.9 is the current release. [Beta 0.1.10](https://github.com/mnetm1555/glint/releases/tag/v0.1.10) adds installers for Windows and Mac, among other things. This is how far testing has got:
 
 | | Tested | Still open |
 | --- | --- | --- |

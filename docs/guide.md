@@ -62,7 +62,7 @@ On Windows and Fedora the Tab key moves between buttons, Enter presses them and 
 
 ## Memory
 
-A new installation gives Minecraft a quarter of your computer's memory, but at least 2 GB and at most 4. The slider in Settings goes up to three quarters. The rest is left for the system and your other programs. For a large modpack, 2 GB is not much.
+A new installation gives Minecraft a quarter of your computer's memory, but at least 2 GB and at most 4. The slider in Settings goes up to all the memory your computer has, but no further than 32 GB. Leave a few GB for the system and your other programs, or everything gets slow, Minecraft too. (Up to 0.1.9, the slider stopped at three quarters.) For a large modpack, 2 GB is not much.
 
 ## Java
 
@@ -95,7 +95,7 @@ What Glint keeps from either sign-in is a token, stored in the macOS keychain, i
 
 **Skin in Minecraft** changes the skin other players see. It takes a Microsoft account that owns the game. Press Change Minecraft Skin and pick a PNG of 64 by 64 or 64 by 32 pixels. Glint sees from the file whether the arms are slim, and asks before it uploads the skin to Mojang. If the game is running, restart it to see the change. Nobody has tried this with a real account yet. Ely.by skins are changed on the Ely.by website.
 
-**Skin in Glint** and **Sparkles** only change the player on Glint's main screen, and need a supporter code.
+**Skin in Glint**, **Sparkles** and, from beta 0.1.10, **Snow** only change the player on Glint's main screen, and need a supporter code.
 
 ### Getting a skin as a file
 

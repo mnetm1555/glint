@@ -130,6 +130,11 @@ pub fn system_memory_mb() -> u32 {
     (objc2_foundation::NSProcessInfo::processInfo().physicalMemory() >> 20) as u32
 }
 
+/// The end of the memory slider: everything the computer has, up to 32 GB.
+pub fn max_memory_mb() -> u32 { whole_gb(system_memory_mb()) }
+/// Systems keep a little for themselves, so a 16 GB computer reports 15.6 or so.
+fn whole_gb(mb: u32) -> u32 { ((mb + 512) / 1024).clamp(2, 32) * 1024 }
+
 impl Default for Config {
     fn default() -> Self {
         Self {
@@ -162,6 +167,7 @@ impl Config {
         })
     }
     fn upgrade(mut self) -> Self {
+        self.memory_mb = self.memory_mb.clamp(1024, max_memory_mb());
         if let (true, Some(v)) = (self.instances.is_empty(), self.version.take()) {
             self.instances.push(Instance::first(&v, Loader::from_fabric(self.fabric)));
         }
@@ -216,6 +222,10 @@ mod tests {
         let i = c.instance(Some("99")).unwrap();
         assert_eq!((i.name.as_str(), i.loader, c.memory_mb), ("26.4.1", Loader::Fabric, 1024));
         assert_eq!((i.dir(), i.mods()), (paths::game(), paths::game().join("mods/26.4.1")));
+    }
+    #[test]
+    fn the_memory_slider_ends_at_what_the_computer_has() {
+        assert_eq!([1_900, 7_800, 8_192, 15_900, 65_000].map(whole_gb), [2, 8, 8, 16, 32].map(|g| g * 1024));
     }
     #[test]
     fn loaders_survive_saving_and_older_files() {

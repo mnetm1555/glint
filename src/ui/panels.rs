@@ -172,8 +172,7 @@ fn settings() -> Open {
     value.setAlignment(NSTextAlignment::Right);
     let slider = slider(rect(12., 38., w - 48., 28.));
     slider.setMinValue(1024.);
-    // Leave macOS a quarter; past that the whole Mac starts swapping.
-    slider.setMaxValue((config::system_memory_mb() / 4 * 3) as f64);
+    slider.setMaxValue(config::max_memory_mb() as f64);
     slider.setDoubleValue(cfg.memory_mb as f64);
     slider.setAccessibilityLabel(Some(&NSString::from_str("Memory for Minecraft")));
     memory.addSubview(&slider);

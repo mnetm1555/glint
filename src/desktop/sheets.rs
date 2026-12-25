@@ -186,8 +186,7 @@ impl Glint {
         card(ui, at(l, t + 12., w, 78.));
         text(ui, at(l + 14., t + 22., 150., 20.), "Memory", Weight::Medium.size(14.), white(1.), Align::Min);
         text(ui, at(l + w - 114., t + 22., 100., 20.), &format!("{:.1} GB", self.cfg.memory_mb as f32 / 1024.), Weight::Regular.size(14.), white(0.7), Align::Max);
-        // Leave the system a quarter; past that the whole computer starts swapping.
-        let top = (config::system_memory_mb() / 4 * 3).max(1280) as f32;
+        let top = config::max_memory_mb() as f32;
         let track = at(l + 26., t + 62., w - 52., 4.);
         let res = ui.interact(track.expand2(vec2(14., 12.)), egui::Id::unique("memory"), Sense::click_and_drag());
         res.widget_info(|| egui::WidgetInfo::slider(true, self.cfg.memory_mb as f64, "Memory for Minecraft"));

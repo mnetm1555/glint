@@ -24,6 +24,12 @@ cargo install cargo-zigbuild
 
 Zig links the program and also puts in the icon. Without Zig there is no `.exe`.
 
+### Installers
+
+`dmg.sh` packs `dist/Glint.app` into `dist/Glint.dmg`, next to a shortcut to Applications. It needs a Mac.
+
+`windows/setup.sh` turns `dist/Glint.exe` into `dist/Glint-Setup.exe` with [NSIS](https://nsis.sourceforge.io). On Fedora that is the package `mingw32-nsis`. The installer itself is described in `windows/setup.nsi`: it installs for one person, into `%LOCALAPPDATA%\Programs\Glint`.
+
 ## For Fedora
 
 On Fedora, install `rpm-build` and Zig, add the target `x86_64-unknown-linux-gnu`, and run:
@@ -65,7 +71,7 @@ Without `--vanilla` the first one uses Fabric. Set `GLINT_HOME` to an empty fold
 
 ## Tests
 
-`cargo test` runs 42 tests on a Mac in well under a second. Four more are skipped: two need a real mod or modpack file on your disk, one downloads speed mods into two instances at once, and one talks to Ely.by:
+`cargo test` runs 43 tests on a Mac in well under a second. Four more are skipped: two need a real mod or modpack file on your disk, one downloads speed mods into two instances at once, and one talks to Ely.by:
 
 ```bash
 GLINT_HOME=$(mktemp -d) cargo test two_at_once -- --ignored

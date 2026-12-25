@@ -4,8 +4,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{path::{Path, PathBuf}, time::{SystemTime, UNIX_EPOCH}};
 
-pub const ABOUT: &str = "Glint is free for everyone. Supporters get a gold heart, a badge, more backgrounds, Play button colors, sparkles and their own skin in Glint. Minecraft itself doesn't change.";
-pub const PLAYER: &str = "Your own skin and sparkles in Glint are a thank-you for supporters.";
+pub const ABOUT: &str = "Glint is free for everyone. Supporters get a gold heart, a badge, more backgrounds, Play button colors, sparkles, snow and their own skin in Glint. Minecraft itself doesn't change.";
+pub const PLAYER: &str = "Your own skin, sparkles and snow in Glint are a thank-you for supporters.";
+/// The link in Customize Player and the page it opens.
+pub const SKIN_HELP: (&str, &str) = ("How do I get a skin file?", "https://github.com/mnetm1555/glint/blob/main/docs/guide.md#getting-a-skin-as-a-file");
 /// Under "Skin in Minecraft", for each kind of account.
 pub fn skin_note(k: Option<super::config::Kind>) -> &'static str {
     use super::config::Kind::*;
@@ -61,7 +63,7 @@ pub const PAINTS: [(&str, [u8; 3]); 6] = [
 /// What a supporter has chosen. Numbers, so a choice this version doesn't know can't spoil the settings file.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
 #[serde(default)]
-pub struct Looks { pub scene: usize, pub paint: usize, pub sparkles: bool, pub own_skin: bool }
+pub struct Looks { pub scene: usize, pub paint: usize, pub sparkles: bool, pub snow: bool, pub own_skin: bool }
 
 impl Config {
     pub fn is_supporter(&self) -> bool { check(&self.supporter).is_some() }
@@ -96,13 +98,13 @@ mod tests {
     fn looks_need_a_code() {
         assert!(check("").is_none() && check("GLINT-AAAA-AAAA-AAAA").is_none());
         let mut c = Config::default();
-        c.looks = Looks { scene: 1, paint: 2, sparkles: true, own_skin: true };
+        c.looks = Looks { scene: 1, paint: 2, sparkles: true, snow: true, own_skin: true };
         assert_eq!(c.looks(), Looks::default());
         c.supporter = "nonsense".into();
         assert_eq!(c.looks(), Looks::default());
-        // The real codes are only on the machine that makes releases.
+        // Codes given out by hand may be missing from the list. The real codes are only on the machine that makes releases.
         let Ok(codes) = std::fs::read_to_string("dist/supporter/codes.txt") else { return };
-        assert!(codes.lines().all(|c| check(c).is_some()) && codes.lines().count() * 8 == CODES.len());
+        assert!(codes.lines().all(|c| check(c).is_some()) && codes.lines().count() * 8 <= CODES.len());
         let code = codes.lines().last().unwrap();
         c.supporter = check(&format!("  {} ", code.to_lowercase().replace('-', " "))).unwrap();
         assert_eq!(c.looks(), c.looks);

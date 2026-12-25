@@ -4,7 +4,7 @@ use std::path::Path;
 pub struct Skin { px: Vec<[u8; 4]>, slim: bool, legacy: bool }
 
 #[derive(Clone, Copy, Default)]
-pub struct Pose { pub time: f32, pub yaw: f32, pub head_yaw: f32, pub head_pitch: f32, pub look: Look, pub sparkles: bool }
+pub struct Pose { pub time: f32, pub yaw: f32, pub head_yaw: f32, pub head_pitch: f32, pub look: Look, pub sparkles: bool, pub snow: bool }
 
 /// What an easter egg does to the player. The default changes nothing.
 #[derive(Clone, Copy)]
@@ -233,6 +233,24 @@ impl Skin {
                     };
                     self.draw(&cam, &mut out, &mut depth, (w, h), faces([0, 0], bar, 0.), false, Paint::Flat([255., 212., 74.]), &place);
                 }
+            }
+        }
+        if pose.snow && look.fallen.is_none() {
+            for n in 0..34 {
+                let k = n as f32;
+                let fall = pose.time * (0.10 + 0.05 * (k * 0.37).fract()) + k * 0.618;
+                let (t, round) = (fall.fract(), fall.floor() + k * 5.);
+                let a = round * 2.4;
+                let far = 4. + 8. * (round * 0.53).fract();
+                let sway = (pose.time * 0.9 + k * 1.7).sin() * 0.9;
+                let at = [a.cos() * far + sway, 36. * (1. - t), a.sin() * far];
+                // Grows out of nothing at the top and melts on the ground.
+                let size = (t * 12.).min((1. - t) * 14.).clamp(0.02, 1.) * (0.30 + 0.28 * (k * 0.71).fract());
+                let place = |p: V, direction: bool| {
+                    let p = rot_y(p.map(|x| x * size), pose.time * 0.6 + k);
+                    if direction { p } else { [p[0] + at[0], p[1] + at[1], p[2] + at[2]] }
+                };
+                self.draw(&cam, &mut out, &mut depth, (w, h), faces([0, 0], [1., 1., 1.], 0.), false, Paint::Flat([255., 255., 255.]), &place);
             }
         }
         if pose.sparkles && look.fallen.is_none() {

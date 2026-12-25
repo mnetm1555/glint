@@ -366,7 +366,7 @@ impl Glint {
         let to = if still { (0., 0.) } else { self.look_at };
         *l = (l.0 + (to.0 - l.0) * 0.16, l.1 + (to.1 - l.1) * 0.16);
         let time = if still { 0. } else { self.started.elapsed().as_secs_f32() };
-        let pose = Pose { time, yaw: self.yaw, head_yaw: (l.0 - self.yaw * 0.55).clamp(-1., 1.), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default(), sparkles: !still && self.cfg.looks().sparkles };
+        let pose = Pose { time, yaw: self.yaw, head_yaw: (l.0 - self.yaw * 0.55).clamp(-1., 1.), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default(), sparkles: !still && self.cfg.looks().sparkles, snow: !still && self.cfg.looks().snow };
         let k = |v: f32| (v * 400.) as i32;
         // A very large window gets a softer explosion instead of a slow one.
         let scale = ui.ctx().pixels_per_point().min((4e6 / (r.width() * r.height())).sqrt());

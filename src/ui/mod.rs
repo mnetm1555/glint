@@ -810,7 +810,7 @@ impl App {
         let look = self.egg(|e| e.look(Instant::now()));
         self.player.setHidden(look.is_some_and(|l| l.empty()));
         if self.player.isHidden() { return; }
-        let pose = Pose { time, yaw, head_yaw: (l.0 - yaw * 0.55).clamp(-1.0, 1.0), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default(), sparkles: !still && self.cfg.borrow().looks().sparkles };
+        let pose = Pose { time, yaw, head_yaw: (l.0 - yaw * 0.55).clamp(-1.0, 1.0), head_pitch: l.1.clamp(-0.5, 0.5), look: look.unwrap_or_default(), sparkles: !still && self.cfg.borrow().looks().sparkles, snow: !still && self.cfg.borrow().looks().snow };
         let k = |v: f32| (v * 400.) as i32;
         let rough = (k(yaw), k(pose.head_yaw), k(pose.head_pitch), (time * 15.) as i32);
         let usual = self.player_frame.get();

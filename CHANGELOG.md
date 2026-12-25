@@ -4,6 +4,30 @@
 
 0.1.0 to 0.1.8 were made on 24 December 2026 and 0.1.9 on Christmas Day. Each has its own download on the [Releases page](https://github.com/mnetm1555/glint/releases). The code of 0.1.0 to 0.1.4 wasn't saved at the time. It was recovered afterwards from the record of the edits and is on the `history` branch.
 
+## Beta 0.1.10 "Wardrobe"
+
+A small one, mostly about dressing up and moving in properly. It's a beta, so 0.1.9 is still the latest release.
+
+### Let it snow
+
+Customize Player has a Snow switch under Sparkles. Snowflakes drift down around your player and melt when they reach the ground. It works in every background, so yes, you can make it snow at sunset in autumn. Like the sparkles, it comes with a supporter code and stays off while "Reduce flashing and motion" is on.
+
+### "But where do I get a skin file?"
+
+A fair question, and Customize Player now has a link that answers it. It opens the part of the guide about finding the skin you already wear, making a new one, and why Glint sometimes says a picture isn't a skin.
+
+### Real installers
+
+- **Windows** has a setup program. It puts Glint in the Start menu, can add a desktop shortcut, and needs no administrator. You can remove Glint again under Installed apps, and your worlds stay. Thanks to compression it's 7 MB, while the plain `.exe` is 17.
+- **Mac** has a `.dmg`: open it and drag Glint onto Applications.
+- **Fedora** already had a proper package, so nothing changes there.
+
+The plain Windows `.exe` is still there for a USB stick.
+
+### All the memory you paid for
+
+The memory slider now goes from 1 GB up to everything your computer has, with 32 GB as the most. It used to stop at three quarters. Just because you can doesn't mean you should: with nothing left for the system, the whole computer gets slow. Leave a few GB free.
+
 ## 0.1.9 "The Christmas Update"
 
 ![Night, snow, sunset and autumn](docs/images/looks.jpg)

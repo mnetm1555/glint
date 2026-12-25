@@ -1,5 +1,5 @@
 //! The window behind the heart: a box for the supporter code, then the looks it opens. Also choosing a skin.
-use super::{AlertButton, Panel, app, panels::Open, widgets::*};
+use super::{AlertButton, Panel, app, panels::{Open, open_url}, widgets::*};
 use crate::{core::{auth, config::{Account, Kind}, supporter::{self, Looks}}, jobs};
 use objc2::{AnyThread, rc::Retained};
 use objc2_app_kit::*;
@@ -94,11 +94,14 @@ pub fn player() -> Open {
     let cfg = app().cfg.borrow().clone();
     let account = cfg.account().cloned();
     let microsoft = account.clone().filter(|a| a.kind == Kind::Microsoft);
-    let (view, c) = frosted(rect(0., 0., W, if microsoft.is_some() { 266. } else { 236. }), 20.);
+    // Supporters get three rows where others get one button.
+    let down = if cfg.is_supporter() { 48. } else { 0. };
+    let h = down + if microsoft.is_some() { 296. } else { 264. };
+    let (view, c) = frosted(rect(0., 0., W, h), 20.);
     label(&c, rect(0., 16., W, 22.), "Customize Player", &font(16., semibold()), &white(1.)).setAlignment(NSTextAlignment::Center);
     if cfg.is_supporter() {
         let looks = cfg.looks();
-        let rows = card(&c, rect(12., 52., W - 24., 96.));
+        let rows = card(&c, rect(12., 52., W - 24., 144.));
         label(&rows, rect(14., 15., 110., 18.), "Skin in Glint", &font(14., medium()), &white(1.));
         if looks.own_skin { chip(&rows, rect(116., 9., 72., 30.), "Remove", false, || { change(|l| l.own_skin = false); app().reskin(); }); }
         chip(&rows, rect(194., 9., 72., 30.), "Choose", false, || {
@@ -111,13 +114,20 @@ pub fn player() -> Open {
         hairline(&rows, 14., 48., W - 38.);
         label(&rows, rect(14., 63., 150., 18.), "Sparkles", &font(14., medium()), &white(1.));
         toggle(&rows, W - 24. - 12. - 51., 56.5, "Sparkles", looks.sparkles, |on| change(|l| l.sparkles = on));
+        hairline(&rows, 14., 96., W - 38.);
+        label(&rows, rect(14., 111., 150., 18.), "Snow", &font(14., medium()), &white(1.));
+        toggle(&rows, W - 24. - 12. - 51., 104.5, "Snow", looks.snow, |on| change(|l| l.snow = on));
     } else {
         paragraph(&c, rect(20., 54., W - 40., 36.), supporter::PLAYER, 12.5, &white(0.8)).setAlignment(NSTextAlignment::Center);
         chip(&c, rect(16., 106., W - 32., 36.), "Support Glint", true, || app().show(Some(Panel::Supporter)));
     }
-    label(&c, rect(20., 166., W - 40., 18.), "Skin in Minecraft", &font(14., medium()), &white(1.));
-    paragraph(&c, rect(20., 187., W - 40., 34.), supporter::skin_note(account.map(|a| a.kind)), 12., &white(0.7));
-    if let Some(a) = microsoft { chip(&c, rect(16., 214., W - 32., 34.), "Change Minecraft Skin", false, move || change_in_minecraft(a.clone())); }
+    label(&c, rect(20., down + 166., W - 40., 18.), "Skin in Minecraft", &font(14., medium()), &white(1.));
+    paragraph(&c, rect(20., down + 187., W - 40., 34.), supporter::skin_note(account.map(|a| a.kind)), 12., &white(0.7));
+    if let Some(a) = microsoft { chip(&c, rect(16., down + 214., W - 32., 34.), "Change Minecraft Skin", false, move || change_in_minecraft(a.clone())); }
+    let link = flipped(rect(16., h - 38., W - 32., 28.));
+    label(&link, rect(0., 5., W - 32., 18.), supporter::SKIN_HELP.0, &font(12.5, medium()), &amber()).setAlignment(NSTextAlignment::Center);
+    press(&link, supporter::SKIN_HELP.0, || open_url(supporter::SKIN_HELP.1));
+    c.addSubview(&link);
     Open { kind: Panel::Player, view, _handlers: vec![] }
 }
 fn choose() -> Option<PathBuf> {

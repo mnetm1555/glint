@@ -1,5 +1,5 @@
 //! The window behind the heart: a box for the supporter code, then the looks it opens. Also choosing a skin.
-use super::{Alert, Glint, Panel, Picked, draw::*};
+use super::{Alert, Glint, Panel, Picked, draw::*, open_with_desktop};
 use crate::{core::{config::{Account, Kind}, supporter::{self, Looks}}, jobs};
 use eframe::egui::{self, Align, Color32, ColorImage, Rect, Stroke, StrokeKind, TextureHandle, TextureOptions, Ui, pos2, vec2};
 
@@ -80,28 +80,37 @@ impl Glint {
         }
     }
 
-    pub fn player_height(&self) -> f32 { if self.cfg.account().is_some_and(|a| a.kind == Kind::Microsoft) { 266. } else { 236. } }
+    /// Supporters get three rows where others get one button.
+    fn below(&self) -> f32 { if self.cfg.is_supporter() { 48. } else { 0. } }
+    pub fn player_height(&self) -> f32 { self.below() + if self.cfg.account().is_some_and(|a| a.kind == Kind::Microsoft) { 296. } else { 264. } }
     /// Customize Player, behind the ••• next to the account. It sits at the side, so the player stays in view.
     pub fn customize(&mut self, ui: &mut Ui, r: Rect) {
         let (l, t, w) = (r.left(), r.top(), r.width());
         text(ui, at(l, t + 16., w, 22.), "Customize Player", Weight::Semibold.size(16.), white(1.), Align::Center);
         if self.cfg.is_supporter() {
             let looks = self.cfg.looks();
-            card(ui, at(l + 12., t + 52., w - 24., 96.));
+            card(ui, at(l + 12., t + 52., w - 24., 144.));
             text(ui, at(l + 26., t + 52., 110., 48.), "Skin in Glint", Weight::Medium.size(14.), white(1.), Align::Min);
             if looks.own_skin && chip(ui, at(l + 128., t + 61., 72., 30.), "Remove", false) { self.change_looks(|l| l.own_skin = false); self.reskin(); }
             if chip(ui, at(l + 206., t + 61., 72., 30.), "Choose", false) { self.pick_skin(ui.ctx(), None); }
             hairline(ui, l + 26., t + 100., w - 38.);
             text(ui, at(l + 26., t + 100., 150., 48.), "Sparkles", Weight::Medium.size(14.), white(1.), Align::Min);
             if toggle(ui, pos2(r.right() - 24. - 51., t + 108.5), "Sparkles", looks.sparkles) { self.change_looks(|l| l.sparkles = !l.sparkles); }
+            hairline(ui, l + 26., t + 148., w - 38.);
+            text(ui, at(l + 26., t + 148., 150., 48.), "Snow", Weight::Medium.size(14.), white(1.), Align::Min);
+            if toggle(ui, pos2(r.right() - 24. - 51., t + 156.5), "Snow", looks.snow) { self.change_looks(|l| l.snow = !l.snow); }
         } else {
             paragraph(ui, at(l + 20., t + 56., w - 40., 36.), supporter::PLAYER, 12.5, white(0.8), Align::Center);
             if chip(ui, at(l + 16., t + 106., w - 32., 36.), "Support Glint", true) { return self.show(Some(Panel::Supporter)); }
         }
+        let t = t + self.below();
         let account = self.cfg.account().cloned();
         text(ui, at(l + 20., t + 166., w - 40., 18.), "Skin in Minecraft", Weight::Medium.size(14.), white(1.), Align::Min);
         paragraph(ui, at(l + 20., t + 188., w - 40., 34.), supporter::skin_note(account.as_ref().map(|a| a.kind)), 12., white(0.7), Align::Min);
         if account.as_ref().is_some_and(|a| a.kind == Kind::Microsoft) && chip(ui, at(l + 16., t + 214., w - 32., 34.), "Change Minecraft Skin", false) { self.pick_skin(ui.ctx(), account); }
+        let link = at(l + 16., r.bottom() - 38., w - 32., 28.);
+        if press(ui, link, supporter::SKIN_HELP.0).clicked() { open_with_desktop(supporter::SKIN_HELP.1); }
+        text(ui, link, supporter::SKIN_HELP.0, Weight::Medium.size(12.5), AMBER, Align::Center);
     }
 
     /// With an account, the skin is for Minecraft. Without one, it's for the player in Glint.
