@@ -7,6 +7,9 @@
 
 Glint does what you open a launcher for: pick a version, sort out the mods, press Play. Your player stands in front of the version number, four buttons sit along the bottom, and there is no news feed, store or friends list in between.
 
+> [!NOTE]
+> Glint is the first product I've made, so expect some bugs. Back up any world you care about, and if something breaks, [send me a bug report](https://github.com/mnetm1555/glint/issues/new?template=bug.yml) so I can fix it.
+
 It's written in Rust, with no Electron or web view underneath. The Mac download is 2.9 MB.
 
 ## Features
